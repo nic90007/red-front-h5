@@ -1,0 +1,3610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>红色前线：天穹指挥官 — 高拟真战术重制版</title>
+  <meta name="description" content="红色前线：天穹指挥官 — 高空俯视角红警风格即时战略 H5 游戏：造兵、基建、拖拽挖战壕、抢占7大战区，写实画面与多层炮火声效。" />
+  <meta property="og:title" content="红色前线：天穹指挥官 — Red Alert Tactical RTS" />
+  <meta property="og:image" content="./cover.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0d110e;
+      --card: #161c17;
+      --sidebar: #111612;
+      --foreground: #f1f5f0;
+      --muted-foreground: #9ca89c;
+      --border: #2b352c;
+      --primary: #dc2626;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--background); color: var(--foreground);
+    }
+    .tactical-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .tactical-scroll::-webkit-scrollbar-track { background: transparent; }
+    .tactical-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .ra-btn-active {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important;
+      color: #ffffff !important;
+      border-color: #f87171 !important;
+      box-shadow: 0 0 14px rgba(220, 38, 38, 0.5), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+    .low-power-alert { animation: pulseBorder 1.05s infinite; border-color: #ef4444 !important; }
+    canvas { display: block; touch-action: none; }
+    .unit-thumb { width: 34px; height: 26px; flex-shrink: 0; border-radius: 4px; background: rgba(12,16,12,0.85); border: 1px solid rgba(255,255,255,0.12); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- TOP EVA TACTICAL COMMAND HUD -->
+  <header class="shrink-0 h-12 px-2.5 sm:px-3 bg-[var(--card)] border-b border-[var(--border)] flex items-center justify-between gap-2 z-20 shadow-sm">
+    <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-gradient-to-b from-red-500 to-red-800 text-amber-200 font-black text-xs shadow border border-red-400/50">★</span>
+        <span class="font-bold text-xs sm:text-sm tracking-wide hidden md:inline">红色前线 · 天穹指挥</span>
+      </div>
+
+      <!-- Credits -->
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-mono tabular-nums" title="军费储备与每秒收入">
+        <span class="text-amber-500 font-bold">$</span>
+        <span id="hud-credits" class="font-bold">1600</span>
+        <span id="hud-income" class="text-[var(--muted-foreground)] hidden sm:inline">(+24/s)</span>
+      </div>
+
+      <!-- Power -->
+      <div id="hud-power-box" class="flex items-center gap-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-mono tabular-nums" title="电力供应/消耗（缺电会减缓生产并瘫痪磁暴线圈）">
+        <span class="text-yellow-500">⚡</span>
+        <span id="hud-power">80/35</span>
+      </div>
+
+      <!-- Force readout -->
+      <div class="hidden lg:flex items-center gap-2 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-mono tabular-nums text-[var(--muted-foreground)]">
+        <span>兵力 <strong id="hud-units" class="text-[var(--foreground)]">7</strong></span>
+        <span>·</span>
+        <span>战壕 <strong id="hud-trenches" class="text-[var(--foreground)]">5</strong></span>
+      </div>
+    </div>
+
+    <!-- Territory Domination Progress -->
+    <div class="flex-1 max-w-xs sm:max-w-sm md:max-w-md flex flex-col justify-center gap-0.5 min-w-[110px]">
+      <div class="flex items-center justify-between text-xs font-mono tabular-nums leading-none">
+        <span class="text-red-500 font-bold">红军 <span id="hud-red-pct">14%</span></span>
+        <span id="hud-domination-label" class="text-[var(--muted-foreground)] truncate px-1">战区 <span id="hud-sectors">1/7</span></span>
+        <span class="text-blue-500 font-bold"><span id="hud-blue-pct">14%</span> 蓝军</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden flex shadow-inner">
+        <div id="bar-red" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-300" style="width: 14%"></div>
+        <div id="bar-neutral" class="h-full bg-neutral-500/25 transition-all duration-300" style="width: 72%"></div>
+        <div id="bar-blue" class="h-full bg-gradient-to-l from-blue-700 to-blue-500 transition-all duration-300" style="width: 14%"></div>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <a href="https://nic90007.github.io/" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-amber-500 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition hidden sm:inline-flex items-center gap-1" title="返回读书与游戏小站">← 小站</a>
+      <button id="btn-speed" class="px-2 py-1 rounded text-xs font-mono bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="游戏流速">1.0x</button>
+      <button id="btn-pause" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="暂停/继续 (Space)">暂停</button>
+      <button id="btn-mute" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="战术音效开关">🔊</button>
+      <button id="btn-help" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition hidden sm:inline-block cursor-pointer" title="作战简报与操作指南">指南</button>
+      <button id="btn-sidebar-toggle" class="md:hidden px-2 py-1 rounded text-xs bg-red-600 text-white font-semibold cursor-pointer">指挥台</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- BATTLEFIELD STAGE -->
+    <main class="flex-1 relative min-w-0 h-full overflow-hidden bg-neutral-950">
+      <canvas id="battlefield" class="w-full h-full cursor-crosshair"></canvas>
+
+      <!-- Top-left Tactical Command Strip -->
+      <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5 z-10 max-w-[calc(100%-20px)]">
+        <button data-mode="select" id="mode-select" class="ra-btn-active px-2.5 py-1.5 rounded text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur transition shadow cursor-pointer">
+          ✦ 指挥 <span class="opacity-70 hidden sm:inline">(Esc)</span>
+        </button>
+        <button data-mode="attack" id="mode-attack" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur hover:border-red-500 transition shadow cursor-pointer">
+          ⚔ 攻击移动 <span class="opacity-70 hidden sm:inline">(Q)</span>
+        </button>
+        <button data-mode="trench" id="mode-trench" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur hover:border-amber-500 transition shadow cursor-pointer">
+          ⛏ 拖拽挖战壕 <span class="opacity-70 hidden sm:inline">(T)</span>
+        </button>
+        <button id="btn-select-all" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur hover:border-red-500 transition shadow cursor-pointer" title="选中全部战斗单位 (G)">
+          ★ 全军出击 <span class="opacity-70 hidden sm:inline">(G)</span>
+        </button>
+        <button id="btn-home" class="px-2 py-1.5 rounded text-xs bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur hover:border-red-500 transition shadow cursor-pointer" title="视角回到红军基地 (H)">
+          ⌂ 基地
+        </button>
+      </div>
+
+      <!-- Top-right Zoom & Active Tool Prompt -->
+      <div class="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10 pointer-events-none">
+        <div class="flex items-center gap-1 pointer-events-auto">
+          <button id="btn-zoom-out" class="w-7 h-7 rounded bg-[var(--card)]/90 border border-[var(--border)] text-xs font-bold hover:border-red-500 shadow cursor-pointer">−</button>
+          <span id="hud-zoom" class="px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-xs font-mono tabular-nums shadow">95%</span>
+          <button id="btn-zoom-in" class="w-7 h-7 rounded bg-[var(--card)]/90 border border-[var(--border)] text-xs font-bold hover:border-red-500 shadow cursor-pointer">+</button>
+        </div>
+        <div id="tool-banner" class="hidden px-3 py-1.5 rounded bg-red-700/95 text-white text-xs font-semibold shadow-lg border border-red-400/50 pointer-events-auto flex items-center gap-2">
+          <span id="tool-banner-text">左键确认，右键取消</span>
+          <button id="btn-cancel-tool" class="underline text-xs opacity-90 hover:opacity-100 cursor-pointer">取消</button>
+        </div>
+      </div>
+
+      <!-- Bottom-left EVA Radio Feed -->
+      <div id="eva-feed" class="absolute bottom-16 sm:bottom-3 left-2.5 w-64 sm:w-80 flex flex-col gap-1 pointer-events-none z-10"></div>
+
+      <!-- Bottom-right Selection Bar & Sky Powers -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 sm:left-auto sm:right-2.5 flex flex-wrap items-end justify-between sm:justify-end gap-2 pointer-events-none z-10">
+        <div id="selection-panel" class="hidden pointer-events-auto px-3 py-1.5 rounded-lg bg-[var(--card)]/95 border border-[var(--border)] backdrop-blur shadow-lg flex items-center gap-2.5 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shadow"></span>
+            <span id="sel-summary" class="font-semibold">已选 0 单位</span>
+          </div>
+          <div class="h-3.5 w-px bg-[var(--border)]"></div>
+          <button id="btn-sel-trench" class="px-2 py-0.5 rounded bg-amber-600/20 text-amber-500 border border-amber-500/40 hover:bg-amber-600/30 transition cursor-pointer">进驻战壕</button>
+          <button id="btn-sel-stop" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="原地驻守 (X)">原地驻守</button>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-1.5 bg-[var(--card)]/95 border border-[var(--border)] backdrop-blur p-1.5 rounded-lg shadow-lg">
+          <button id="power-para" class="relative overflow-hidden px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-red-500 transition text-left flex items-center gap-1.5 text-xs cursor-pointer" title="高空空降 4 动员兵 + 1 战壕工兵">
+            <div id="cd-para" class="absolute inset-0 bg-red-600/35 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
+            <span class="relative z-10">🪂</span>
+            <div class="relative z-10 leading-tight">
+              <div class="font-bold">空降伞兵</div>
+              <div id="txt-para" class="text-[var(--muted-foreground)] font-mono">就绪</div>
+            </div>
+          </button>
+
+          <button id="power-airstrike" class="relative overflow-hidden px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-amber-500 transition text-left flex items-center gap-1.5 text-xs cursor-pointer" title="召唤三架米格战机掠地地毯轰炸">
+            <div id="cd-airstrike" class="absolute inset-0 bg-amber-600/35 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
+            <span class="relative z-10">✈</span>
+            <div class="relative z-10 leading-tight">
+              <div class="font-bold">米格轰炸</div>
+              <div id="txt-airstrike" class="text-[var(--muted-foreground)] font-mono">就绪</div>
+            </div>
+          </button>
+
+          <button id="power-iron" class="relative overflow-hidden px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-purple-500 transition text-left flex items-center gap-1.5 text-xs cursor-pointer" title="红警经典铁幕护盾：范围内友军 9 秒无敌">
+            <div id="cd-iron" class="absolute inset-0 bg-purple-600/35 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
+            <span class="relative z-10">🛡</span>
+            <div class="relative z-10 leading-tight">
+              <div class="font-bold">铁幕装置</div>
+              <div id="txt-iron" class="text-[var(--muted-foreground)] font-mono">就绪</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: RED ALERT COMMAND SIDEBAR -->
+    <aside id="command-sidebar" class="fixed md:static inset-y-12 right-0 w-[296px] shrink-0 bg-[var(--card)] border-l border-[var(--border)] flex flex-col z-30 transform translate-x-full md:translate-x-0 transition-transform duration-200 shadow-2xl md:shadow-none">
+      <!-- Satellite Tactical Radar -->
+      <div class="p-2.5 border-b border-[var(--border)] bg-[var(--sidebar)]">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-bold tracking-wide flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            高空卫星战术雷达
+          </span>
+          <span id="radar-status" class="font-mono text-emerald-500">LOCKED</span>
+        </div>
+        <div class="relative rounded overflow-hidden border border-[var(--border)] bg-neutral-950 shadow-inner">
+          <canvas id="minimap" width="272" height="170" class="w-full h-auto cursor-pointer"></canvas>
+        </div>
+      </div>
+
+      <!-- Production Tabs -->
+      <div class="grid grid-cols-3 border-b border-[var(--border)] text-xs font-bold">
+        <button data-tab="units" class="sidebar-tab py-2.5 border-b-2 border-red-600 text-red-500 bg-[var(--background)]/50 transition cursor-pointer">⚔ 造兵</button>
+        <button data-tab="buildings" class="sidebar-tab py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">🏭 建筑</button>
+        <button data-tab="fortifications" class="sidebar-tab py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">⛏ 战壕</button>
+      </div>
+
+      <!-- Queue Status -->
+      <div id="queue-bar" class="hidden px-2.5 py-1.5 border-b border-[var(--border)] bg-[var(--background)]/70 text-xs flex items-center justify-between gap-2">
+        <span id="queue-label" class="truncate font-semibold">正在生产...</span>
+        <span id="queue-pct" class="font-mono text-red-500 font-bold">0%</span>
+      </div>
+
+      <!-- Production Cards Grid -->
+      <div id="sidebar-grid" class="flex-1 overflow-y-auto tactical-scroll p-2.5 grid grid-cols-2 gap-2 content-start"></div>
+
+      <!-- Contextual Intel Footer -->
+      <div class="p-2.5 border-t border-[var(--border)] bg-[var(--sidebar)] text-xs text-[var(--muted-foreground)] leading-snug">
+        <div id="sidebar-tip">左键框选部队，右键移动/集火；按 <strong class="text-[var(--foreground)]">T</strong> 在战场拖拽挖战壕，步兵进驻享 60% 减伤！</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MISSION BRIEFING MODAL -->
+  <div id="briefing-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-xl rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-4 bg-gradient-to-r from-red-950 via-red-900/85 to-neutral-900 border-b border-red-500/40 text-white">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-lg bg-gradient-to-b from-red-500 to-red-800 border border-red-400/60 flex items-center justify-center font-black text-amber-200 text-lg shadow">★</span>
+            <div>
+              <h1 class="text-base sm:text-lg font-black tracking-wide">红色前线：天穹指挥官 · 拟真重制版</h1>
+              <p class="text-xs text-red-200/90">写实战地景观 · 动态光影爆炸 · 多层拟真枪炮声效</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded text-xs font-mono bg-red-600/40 border border-red-400/50">HD v2.0</span>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto tactical-scroll space-y-4 text-xs sm:text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-bold text-red-500 mb-1 text-xs">🏭 写实重装部队</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">立体军事基地、实时履带压痕、炮塔后坐力与硝烟；打造犀牛、V3 火箭炮与双管天启坦克洪流。</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-bold text-amber-500 mb-1 text-xs">⛏ 立体战壕防线</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">按 <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">T</kbd> 拖拽构筑沙袋木板战壕与铁丝网！步兵依托沙袋射击获 <strong>60% 减伤</strong> 并免疫碾压。</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-bold text-emerald-500 mb-1 text-xs">💥 震撼炮火视听</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">动态闪光照明、超音速冲击波、焦黑弹坑与残骸黑烟，配合空间距离衰减的多层枪炮与喷气轰炸声效。</p>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1 text-[var(--muted-foreground)]">
+          <div class="font-bold text-[var(--foreground)] mb-1">⌨ 高空指挥操作速览</div>
+          <div>• <strong class="text-[var(--foreground)]">左键点击/框选</strong>：选中部队（双击选同兵种） · <strong class="text-[var(--foreground)]">右键点击</strong>：移动 / 集火 / 进驻战壕</div>
+          <div>• <strong class="text-[var(--foreground)]">WASD / 方向键 / 右键拖拽 / 点击雷达</strong>：平滑移动镜头 · <strong class="text-[var(--foreground)]">滚轮</strong>：缩放高空视野</div>
+          <div>• <strong class="text-[var(--foreground)]">快捷键</strong>：<kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">T</kbd> 挖战壕 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Q</kbd> 攻击移动 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">X</kbd> 驻守 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">G</kbd> 全军 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">H</kbd> 回基地 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Space</kbd> 暂停</div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-[var(--muted-foreground)] font-semibold">敌军 AI 强度：</span>
+            <button data-diff="easy" class="diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">新兵</button>
+            <button data-diff="normal" class="diff-btn px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white font-semibold cursor-pointer">老兵</button>
+            <button data-diff="hard" class="diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">硬核</button>
+          </div>
+          <button id="btn-start-game" class="px-5 py-2.5 rounded-lg bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-bold text-sm shadow-lg shadow-red-600/35 border border-red-400/50 transition cursor-pointer">
+            ★ 进入战区 · 开启指挥
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- END GAME MODAL -->
+  <div id="end-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden text-center p-6 space-y-4">
+      <div id="end-badge" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-600 text-white text-2xl font-black shadow-lg">★</div>
+      <div>
+        <h2 id="end-title" class="text-xl font-black">战役胜利！</h2>
+        <p id="end-subtitle" class="text-xs text-[var(--muted-foreground)] mt-1">敌方指挥中心已被彻底摧毁。</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">作战时长</div>
+          <div id="stat-time" class="text-base font-bold mt-0.5">00:00</div>
+        </div>
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">歼敌数量</div>
+          <div id="stat-kills" class="text-base font-bold mt-0.5 text-red-500">0</div>
+        </div>
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">构筑战壕</div>
+          <div id="stat-trenches" class="text-base font-bold mt-0.5 text-amber-500">0 节</div>
+        </div>
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">最终控图率</div>
+          <div id="stat-territory" class="text-base font-bold mt-0.5 text-emerald-500">0%</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="w-full py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition cursor-pointer">
+        ↺ 重新部署 · 再来一局
+      </button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  // 1. CONSTANTS, UNIT & BUILDING DEFINITIONS
+  // ============================================================
+  const WORLD_W = 2400;
+  const WORLD_H = 1500;
+
+  const DIFFICULTIES = {
+    easy:   { aiIncomeMult: 0.72, aiBuildInterval: 4.5, aiAttackSize: 5,  aiTrenchChance: 0.38, label: '新兵' },
+    normal: { aiIncomeMult: 1.0,  aiBuildInterval: 3.0, aiAttackSize: 7,  aiTrenchChance: 0.68, label: '老兵' },
+    hard:   { aiIncomeMult: 1.38, aiBuildInterval: 2.1, aiAttackSize: 10, aiTrenchChance: 0.88, label: '硬核' }
+  };
+
+  const UNIT_DEFS = {
+    conscript: {
+      id: 'conscript', name: '动员兵', tag: '占点·战壕', cost: 100, buildTime: 2.2,
+      hp: 100, speed: 62, range: 142, dmg: 11, cooldown: 0.42, radius: 9,
+      isInfantry: true, req: 'barracks', weapon: 'bullet', antiArmor: 0.55,
+      desc: '红军主力步兵，配发自动步枪，进驻战壕后隐蔽输出极强'
+    },
+    engineer: {
+      id: 'engineer', name: '战壕工兵', tag: '快挖·抢修', cost: 160, buildTime: 2.9,
+      hp: 105, speed: 66, range: 96, dmg: 7, cooldown: 0.62, radius: 9,
+      isInfantry: true, isEngineer: true, req: 'barracks', weapon: 'bullet', antiArmor: 0.4,
+      desc: '随军工兵，可在前线就地开挖战壕，大幅加速构筑并自动抢修建筑'
+    },
+    rocket: {
+      id: 'rocket', name: '火箭筒兵', tag: '反装甲', cost: 200, buildTime: 3.2,
+      hp: 115, speed: 56, range: 180, dmg: 32, cooldown: 1.35, radius: 10,
+      isInfantry: true, req: 'barracks', weapon: 'missile', antiArmor: 1.68,
+      desc: '肩扛反坦克火箭筒，专克犀牛与天启，蹲守战壕令敌军装甲寸步难行'
+    },
+    tesla_trooper: {
+      id: 'tesla_trooper', name: '磁暴步兵', tag: '电弧·破壕', cost: 320, buildTime: 4.4,
+      hp: 195, speed: 50, range: 148, dmg: 44, cooldown: 1.12, radius: 11,
+      isInfantry: true, req: 'barracks', req2: 'radar', weapon: 'tesla', antiArmor: 1.28, bypassTrench: 0.72,
+      desc: '重甲高压磁暴突击兵，电弧可穿透战壕掩体并重创装甲目标'
+    },
+    rhino: {
+      id: 'rhino', name: '犀牛坦克', tag: '主战·碾压', cost: 450, buildTime: 5.4,
+      hp: 430, speed: 58, range: 200, dmg: 54, cooldown: 1.52, radius: 18,
+      isVehicle: true, canCrush: true, req: 'factory', weapon: 'shell', antiArmor: 1.25,
+      desc: '红警王牌重型主战坦克，120mm 滑膛炮轰击并可碾压空地敌军步兵'
+    },
+    v3: {
+      id: 'v3', name: 'V3火箭车', tag: '超远·轰壕', cost: 650, buildTime: 7.0,
+      hp: 260, speed: 44, range: 395, minRange: 125, dmg: 115, splash: 76, cooldown: 4.1, radius: 19,
+      isVehicle: true, req: 'factory', weapon: 'v3', antiArmor: 1.15, bypassTrench: 0.88,
+      desc: '远程弹道战术火箭发射车，高抛轰炸摧毁敌方战壕阵地与防御塔'
+    },
+    apocalypse: {
+      id: 'apocalypse', name: '天启坦克', tag: '终极双炮', cost: 1100, buildTime: 9.8,
+      hp: 980, speed: 43, range: 230, dmg: 96, splash: 36, cooldown: 1.72, radius: 23,
+      isVehicle: true, canCrush: true, twinBarrel: true, req: 'factory', req2: 'radar', weapon: 'shell', antiArmor: 1.48,
+      desc: '四履带双管重炮钢铁巨兽，具备装甲自愈与毁灭级正面推进火力'
+    }
+  };
+
+  const BUILDING_DEFS = {
+    hq:         { id: 'hq', name: '建造厂 (HQ)', cost: 0, hp: 2500, size: 44, power: 20, income: 6, buildable: false, desc: '战地总司令部，失守即战败' },
+    power:      { id: 'power', name: '核能电厂', tag: '+60 电力', cost: 300, hp: 640, size: 29, power: 60, buildable: true, desc: '双冷却塔发电设施，维持全军电力与磁暴线圈运行' },
+    refinery:   { id: 'refinery', name: '矿石精炼厂', tag: '+14$/s·矿车', cost: 600, hp: 920, size: 35, power: -20, income: 14, buildable: true, spawnsHarvester: true, desc: '派出重装采矿车自动开采金矿，稳定扩充军费' },
+    barracks:   { id: 'barracks', name: '步兵营', tag: '训练步兵', cost: 450, hp: 840, size: 31, power: -15, buildable: true, desc: '战地军营，解锁并加速训练各类步兵与工兵' },
+    factory:    { id: 'factory', name: '战车工厂', tag: '重型装甲', cost: 850, hp: 1180, size: 37, power: -30, buildable: true, desc: '重型装甲装配车间，解锁犀牛、V3 火箭与天启坦克' },
+    radar:      { id: 'radar', name: '战术雷达站', tag: '高科·空袭+', cost: 650, hp: 800, size: 29, power: -35, buildable: true, desc: '解锁天启与磁暴步兵，并加速空袭/伞兵/铁幕冷却' },
+    tesla_coil: { id: 'tesla_coil', name: '磁暴线圈', tag: '高压防塔', cost: 700, hp: 700, size: 23, power: -40, buildable: true, isDefense: true, range: 260, dmg: 118, cooldown: 1.72, weapon: 'tesla', desc: '经典高塔防线，释放裂空高压电弧摧毁敌方装甲与集群' },
+    pillbox:    { id: 'pillbox', name: '沙袋机枪碉堡', tag: '0耗电·反步', cost: 240, hp: 540, size: 19, power: 0, buildable: true, isDefense: true, isFort: true, range: 195, dmg: 16, cooldown: 0.30, weapon: 'bullet', desc: '钢筋混凝土与沙袋构筑的机枪掩体，无需耗电' }
+  };
+
+  const FORT_ITEMS = [
+    { id: 'trench_draw', name: '拖拽挖掘战壕', tag: '$35 / 节', cost: 35, desc: '按住左键拖拽画出沙袋战壕线！步兵自动进驻获 60% 减伤与 +32% 射程。', action: () => setToolMode('trench') },
+    { id: 'wire_draw',   name: '拖拽铁丝网',   tag: '$20 / 节', cost: 20, desc: '铺设在战壕前缘，大幅减速并割伤冲锋敌军步兵。', action: () => setToolMode('wire') },
+    { id: 'pillbox',     name: '沙袋机枪碉堡', tag: '$240 · 0耗电', cost: 240, desc: '强化战壕阵地侧翼火力，封锁敌方步兵冲锋路线。', action: () => startPlaceBuilding('pillbox') },
+    { id: 'tesla_coil',  name: '磁暴线圈',     tag: '$700 · 强防', cost: 700, desc: '终极防御塔，对装甲与步兵造成毁灭性电弧打击（需供电）。', action: () => startPlaceBuilding('tesla_coil') }
+  ];
+
+  // ============================================================
+  // 2. SPATIAL MULTI-LAYER PROCEDURAL WAR AUDIO ENGINE
+  // ============================================================
+  const SFX = {
+    ctx: null,
+    noiseBuf: null,
+    brownBuf: null,
+    muted: false,
+    lastPlay: {},
+
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        // Pre-bake 2s white noise & brown rumble buffers
+        const sr = this.ctx.sampleRate;
+        this.noiseBuf = this.ctx.createBuffer(1, sr * 2, sr);
+        const wd = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+
+        this.brownBuf = this.ctx.createBuffer(1, sr * 2, sr);
+        const bd = this.brownBuf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bd.length; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.04 * white) / 1.04;
+          bd[i] = last * 3.2;
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+
+    // Spatial distance attenuation relative to camera center
+    spatialGain(wx, wy, baseVol = 1.0) {
+      if (wx === undefined || wy === undefined) return baseVol;
+      const cx = cam.x + (viewW / cam.zoom) * 0.5;
+      const cy = cam.y + (viewH / cam.zoom) * 0.5;
+      const dist = Math.hypot(wx - cx, wy - cy);
+      const maxD = Math.max(viewW, viewH) / cam.zoom * 1.15;
+      const atten = Math.max(0.06, 1 - (dist / maxD) * 0.92);
+      return baseVol * atten * atten;
+    },
+
+    canPlay(key, minGap = 0.045) {
+      if (this.muted || !this.ctx) return false;
+      const now = this.ctx.currentTime;
+      if (this.lastPlay[key] && now - this.lastPlay[key] < minGap) return false;
+      this.lastPlay[key] = now;
+      return true;
+    },
+
+    rifle(wx, wy) {
+      if (!this.canPlay('rifle', 0.055)) return;
+      const vol = this.spatialGain(wx, wy, 0.22);
+      if (vol < 0.015) return;
+      const t = this.ctx.currentTime;
+
+      // Sharp crack transient (bandpass noise)
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1650 + Math.random() * 450, t);
+      bp.Q.value = 1.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      src.connect(bp).connect(g).connect(this.ctx.destination);
+      src.start(t, Math.random() * 1.5, 0.085);
+
+      // Punchy low body pop
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(210 + Math.random() * 40, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.045);
+      og.gain.setValueAtTime(vol * 0.55, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.055);
+    },
+
+    cannon(wx, wy, heavy = false) {
+      if (!this.canPlay(heavy ? 'hcannon' : 'cannon', 0.075)) return;
+      const vol = this.spatialGain(wx, wy, heavy ? 0.52 : 0.38);
+      if (vol < 0.02) return;
+      const t = this.ctx.currentTime;
+
+      // 1. Sub-bass barrel thump
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(heavy ? 115 : 138, t);
+      osc.frequency.exponentialRampToValueAtTime(26, t + (heavy ? 0.32 : 0.23));
+      og.gain.setValueAtTime(vol * 0.9, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.34 : 0.25));
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.36);
+
+      // 2. Propellant blast crack
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(heavy ? 1400 : 1900, t);
+      lp.frequency.exponentialRampToValueAtTime(160, t + 0.28);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.72, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      src.connect(lp).connect(ng).connect(this.ctx.destination);
+      src.start(t, Math.random() * 1.2, 0.32);
+    },
+
+    rocket(wx, wy, huge = false) {
+      if (!this.canPlay(huge ? 'v3' : 'rocket', 0.1)) return;
+      const vol = this.spatialGain(wx, wy, huge ? 0.44 : 0.24);
+      if (vol < 0.015) return;
+      const t = this.ctx.currentTime;
+      const dur = huge ? 0.75 : 0.32;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(huge ? 420 : 800, t);
+      bp.frequency.exponentialRampToValueAtTime(huge ? 1850 : 2400, t + dur * 0.45);
+      bp.frequency.exponentialRampToValueAtTime(300, t + dur);
+      bp.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.01, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(bp).connect(g).connect(this.ctx.destination);
+      src.start(t, Math.random(), dur + 0.05);
+    },
+
+    tesla(wx, wy) {
+      if (!this.canPlay('tesla', 0.09)) return;
+      const vol = this.spatialGain(wx, wy, 0.34);
+      if (vol < 0.015) return;
+      const t = this.ctx.currentTime;
+
+      // High-voltage FM electric whip
+      const car = this.ctx.createOscillator();
+      const mod = this.ctx.createOscillator();
+      const modG = this.ctx.createGain();
+      car.type = 'sawtooth';
+      mod.type = 'square';
+      car.frequency.setValueAtTime(760, t);
+      car.frequency.exponentialRampToValueAtTime(160, t + 0.24);
+      mod.frequency.setValueAtTime(95, t);
+      modG.gain.setValueAtTime(420, t);
+      mod.connect(modG).connect(car.frequency);
+
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 280;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol * 0.55, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      car.connect(hp).connect(g).connect(this.ctx.destination);
+      car.start(t); mod.start(t);
+      car.stop(t + 0.27); mod.stop(t + 0.27);
+
+      // Static spark snap
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const spf = this.ctx.createBiquadFilter();
+      spf.type = 'highpass';
+      spf.frequency.value = 2800;
+      const sg = this.ctx.createGain();
+      sg.gain.setValueAtTime(vol * 0.65, t);
+      sg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      src.connect(spf).connect(sg).connect(this.ctx.destination);
+      src.start(t, Math.random(), 0.16);
+    },
+
+    explode(wx, wy, power = 1.0) {
+      // power: 0.6 small shell, 1.0 tank/building, 1.6 V3 / airstrike
+      if (!this.canPlay(power > 1.2 ? 'bigExp' : 'exp', power > 1.2 ? 0.11 : 0.065)) return;
+      const vol = this.spatialGain(wx, wy, Math.min(0.62, 0.32 * power));
+      if (vol < 0.02) return;
+      const t = this.ctx.currentTime;
+      const dur = 0.38 + power * 0.45;
+
+      // 1. Chest-rattling sub impact
+      const sub = this.ctx.createOscillator();
+      const subG = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(92 * (1 / Math.sqrt(power)), t);
+      sub.frequency.exponentialRampToValueAtTime(22, t + dur * 0.72);
+      subG.gain.setValueAtTime(vol * 1.05, t);
+      subG.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.78);
+      sub.connect(subG).connect(this.ctx.destination);
+      sub.start(t); sub.stop(t + dur * 0.8);
+
+      // 2. Fiery shockwave roar (brown noise lowpass sweep)
+      const roar = this.ctx.createBufferSource();
+      roar.buffer = this.brownBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1100 * power, t);
+      lp.frequency.exponentialRampToValueAtTime(85, t + dur);
+      const rg = this.ctx.createGain();
+      rg.gain.setValueAtTime(vol * 0.95, t);
+      rg.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      roar.connect(lp).connect(rg).connect(this.ctx.destination);
+      roar.start(t, Math.random() * 0.8, dur + 0.05);
+
+      // 3. Debris crackle transient
+      const cr = this.ctx.createBufferSource();
+      cr.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1800, t);
+      bp.frequency.exponentialRampToValueAtTime(320, t + dur * 0.55);
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(vol * 0.55, t);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.55);
+      cr.connect(bp).connect(cg).connect(this.ctx.destination);
+      cr.start(t, Math.random(), dur * 0.6);
+    },
+
+    jetFlyby() {
+      if (!this.canPlay('jet', 0.8)) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.brownBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.8;
+      bp.frequency.setValueAtTime(1200, t);
+      bp.frequency.exponentialRampToValueAtTime(240, t + 1.9);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.01, t);
+      g.gain.linearRampToValueAtTime(0.35, t + 0.65);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
+      src.connect(bp).connect(g).connect(this.ctx.destination);
+      src.start(t, 0, 2.0);
+    },
+
+    dig(wx, wy) {
+      if (!this.canPlay('dig', 0.09)) return;
+      const vol = this.spatialGain(wx, wy, 0.28);
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(520, t);
+      bp.frequency.exponentialRampToValueAtTime(190, t + 0.16);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      src.connect(bp).connect(g).connect(this.ctx.destination);
+      src.start(t, Math.random(), 0.2);
+    },
+
+    ui(freq = 640, dur = 0.065) {
+      if (!this.canPlay('ui', 0.035)) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.setValueAtTime(freq * 1.18, t + dur * 0.48);
+      g.gain.setValueAtTime(0.07, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + dur + 0.01);
+    },
+
+    capture(isPlayer) {
+      if (!this.canPlay('cap', 0.35)) return;
+      const notes = isPlayer ? [440, 554, 659, 880] : [330, 294, 220];
+      notes.forEach((f, idx) => {
+        const t = this.ctx.currentTime + idx * 0.095;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.095, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.2);
+      });
+    }
+  };
+
+  // ============================================================
+  // 3. PRE-BAKED REALISTIC TERRAIN & PERSISTENT DECAL LAYERS
+  // ============================================================
+  const terrainCanvas = document.createElement('canvas');
+  terrainCanvas.width = WORLD_W;
+  terrainCanvas.height = WORLD_H;
+  const terrainCtx = terrainCanvas.getContext('2d');
+
+  // Persistent combat scars: tank tracks, charred blast craters, wreckage, oil stains
+  const decalCanvas = document.createElement('canvas');
+  decalCanvas.width = WORLD_W;
+  decalCanvas.height = WORLD_H;
+  const decalCtx = decalCanvas.getContext('2d');
+
+  // Deterministic pseudo-random helper for repeatable lush terrain
+  function seededRand(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function bakeRealisticTerrain(s) {
+    const g = terrainCtx;
+    const rand = seededRand(20261229);
+
+    // 1. Rich multi-tone Eastern-European steppe grass & soil base
+    const baseGrad = g.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+    baseGrad.addColorStop(0, '#37422a');
+    baseGrad.addColorStop(0.5, '#3b432c');
+    baseGrad.addColorStop(1, '#313d26');
+    g.fillStyle = baseGrad;
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // 2. Large organic biome patches (meadows, damp soil, war-torn mud in central valley)
+    for (let i = 0; i < 165; i++) {
+      const x = rand() * WORLD_W;
+      const y = rand() * WORLD_H;
+      const r = 70 + rand() * 190;
+      const centerDist = Math.hypot(x - 1200, y - 750);
+      const grad = g.createRadialGradient(x, y, r * 0.1, x, y, r);
+      if (centerDist < 420 && rand() < 0.65) {
+        // War-torn muddy earth around contested center
+        grad.addColorStop(0, `rgba(76, 63, 44, ${0.22 + rand() * 0.18})`);
+        grad.addColorStop(1, 'rgba(76, 63, 44, 0)');
+      } else if (rand() < 0.5) {
+        // Sunlit dry steppe grass
+        grad.addColorStop(0, `rgba(88, 102, 58, ${0.18 + rand() * 0.16})`);
+        grad.addColorStop(1, 'rgba(88, 102, 58, 0)');
+      } else {
+        // Deep moist forest moss / shadow depression
+        grad.addColorStop(0, `rgba(34, 46, 26, ${0.22 + rand() * 0.18})`);
+        grad.addColorStop(1, 'rgba(34, 46, 26, 0)');
+      }
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 3. Fine natural earth/grass micro-grain texture (tufts & pebbles)
+    for (let i = 0; i < 6500; i++) {
+      const x = rand() * WORLD_W;
+      const y = rand() * WORLD_H;
+      const sz = 1 + rand() * 2.8;
+      g.fillStyle = rand() < 0.5
+        ? `rgba(22, 28, 16, ${0.12 + rand() * 0.16})`
+        : `rgba(128, 138, 86, ${0.08 + rand() * 0.12})`;
+      g.fillRect(x, y, sz, sz * (0.7 + rand() * 0.8));
+    }
+
+    // 4. Concrete Base Pads under Red & Blue HQs
+    for (const bp of [{ x: 265, y: 1235 }, { x: 2135, y: 265 }]) {
+      g.save();
+      g.fillStyle = 'rgba(78, 82, 76, 0.45)';
+      g.beginPath(); g.roundRect(bp.x - 165, bp.y - 135, 330, 270, 14); g.fill();
+      g.strokeStyle = 'rgba(30, 32, 30, 0.45)';
+      g.lineWidth = 2;
+      for (let gx = bp.x - 140; gx <= bp.x + 140; gx += 40) {
+        g.beginPath(); g.moveTo(gx, bp.y - 130); g.lineTo(gx, bp.y + 130); g.stroke();
+      }
+      for (let gy = bp.y - 100; gy <= bp.y + 100; gy += 40) {
+        g.beginPath(); g.moveTo(bp.x - 160, gy); g.lineTo(bp.x + 160, gy); g.stroke();
+      }
+      g.restore();
+    }
+
+    // 5. Realistic Weathered Military Highways (mud shoulder + cracked asphalt + tire ruts + center stripe)
+    const drawRoads = () => {
+      g.beginPath();
+      g.moveTo(280, 1220); g.quadraticCurveTo(420, 960, 540, 740); g.quadraticCurveTo(640, 520, 760, 320); g.quadraticCurveTo(1420, 240, 2120, 280);
+      g.moveTo(280, 1220); g.quadraticCurveTo(960, 1250, 1640, 1180); g.quadraticCurveTo(1760, 980, 1860, 760); g.quadraticCurveTo(1990, 500, 2120, 280);
+      g.moveTo(540, 740); g.lineTo(1200, 750); g.lineTo(1860, 760);
+    };
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    // Muddy gravel shoulders
+    drawRoads(); g.strokeStyle = 'rgba(72, 58, 40, 0.72)'; g.lineWidth = 66; g.stroke();
+    // Asphalt base
+    drawRoads(); g.strokeStyle = '#3d403d'; g.lineWidth = 46; g.stroke();
+    // Inner worn road surface
+    drawRoads(); g.strokeStyle = '#4a4e4a'; g.lineWidth = 36; g.stroke();
+    // Tire ruts
+    drawRoads(); g.strokeStyle = 'rgba(26, 28, 26, 0.35)'; g.lineWidth = 18; g.stroke();
+    // Faded yellow military highway dashes
+    drawRoads(); g.strokeStyle = 'rgba(217, 175, 76, 0.32)'; g.lineWidth = 2; g.setLineDash([18, 20]); g.stroke();
+    g.restore();
+
+    // 6. Golden Ore Mining Craters & Mineral Veins
+    for (const o of s.oreFields) {
+      const grad = g.createRadialGradient(o.x, o.y, 12, o.x, o.y, o.r + 28);
+      grad.addColorStop(0, 'rgba(38, 30, 18, 0.85)');
+      grad.addColorStop(0.65, 'rgba(66, 52, 26, 0.55)');
+      grad.addColorStop(1, 'rgba(66, 52, 26, 0)');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(o.x, o.y, o.r + 28, 0, Math.PI * 2); g.fill();
+
+      // Faceted crystalline ore clusters with sun specular highlights
+      for (let k = 0; k < 28; k++) {
+        const a = k * 2.39996 + rand() * 0.2;
+        const d = Math.sqrt(k / 28) * (o.r * 0.86);
+        const cx = o.x + Math.cos(a) * d;
+        const cy = o.y + Math.sin(a) * d;
+        const sz = 4.5 + rand() * 5.5;
+        // Shadow
+        g.fillStyle = 'rgba(0,0,0,0.45)';
+        g.beginPath(); g.ellipse(cx + 3, cy + 3, sz, sz * 0.65, a, 0, Math.PI * 2); g.fill();
+        // Dark gold base facet
+        g.fillStyle = '#b45309';
+        g.beginPath();
+        g.moveTo(cx, cy - sz); g.lineTo(cx + sz * 0.85, cy - sz * 0.1);
+        g.lineTo(cx + sz * 0.3, cy + sz * 0.85); g.lineTo(cx - sz * 0.8, cy + sz * 0.25);
+        g.closePath(); g.fill();
+        // Bright sunlit gold top facet
+        g.fillStyle = '#f59e0b';
+        g.beginPath();
+        g.moveTo(cx, cy - sz); g.lineTo(cx + sz * 0.2, cy + sz * 0.1); g.lineTo(cx - sz * 0.8, cy + sz * 0.25);
+        g.closePath(); g.fill();
+        // Specular glint
+        g.fillStyle = '#fef08a';
+        g.fillRect(cx - sz * 0.25, cy - sz * 0.6, 2.2, 2.2);
+      }
+    }
+
+    // 7. Realistic Multi-Tiered Basalt Rocky Ridges (Directional Sun & Steep Shadow)
+    for (const r of s.rocks) {
+      g.save();
+      g.translate(r.x, r.y);
+      g.rotate(r.rot);
+
+      // Ground cast shadow (upper-left sun -> lower-right shadow)
+      g.fillStyle = 'rgba(8, 12, 8, 0.52)';
+      g.beginPath(); g.ellipse(14, 14, r.rx + 4, r.ry + 4, 0, 0, Math.PI * 2); g.fill();
+
+      // Scree pebbles apron
+      for (let p = 0; p < 22; p++) {
+        const pa = rand() * Math.PI * 2;
+        const px = Math.cos(pa) * (r.rx * (0.85 + rand() * 0.3));
+        const py = Math.sin(pa) * (r.ry * (0.85 + rand() * 0.3));
+        g.fillStyle = rand() < 0.5 ? '#52525b' : '#3f3f46';
+        g.beginPath(); g.arc(px, py, 2 + rand() * 3.5, 0, Math.PI * 2); g.fill();
+      }
+
+      // Stepped jagged rock polygons (base -> mid -> sunlit ridge peak)
+      const drawJaggedRock = (scaleX, scaleY, ox, oy, fill, stroke) => {
+        g.beginPath();
+        const pts = 14;
+        for (let i = 0; i < pts; i++) {
+          const a = (i / pts) * Math.PI * 2;
+          const jitter = 0.86 + Math.sin(i * 3.7 + r.x) * 0.14;
+          const px = ox + Math.cos(a) * r.rx * scaleX * jitter;
+          const py = oy + Math.sin(a) * r.ry * scaleY * jitter;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fillStyle = fill; g.fill();
+        if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); }
+      };
+      drawJaggedRock(1.0, 1.0, 0, 0, '#36383a', '#222426');
+      drawJaggedRock(0.84, 0.82, -5, -4, '#505357', '#333638');
+      drawJaggedRock(0.58, 0.54, -12, -9, '#6e7276', null);
+      // Moss accent
+      drawJaggedRock(0.35, 0.3, -15, -10, 'rgba(92, 108, 66, 0.45)', null);
+      g.restore();
+    }
+
+    // 8. Realistic Pine & Forest Clusters around ridges and edges (stored also for top-canopy)
+    s.trees = [];
+    for (let i = 0; i < 125; i++) {
+      const tx = 40 + rand() * (WORLD_W - 80);
+      const ty = 40 + rand() * (WORLD_H - 80);
+      // Keep clear of bases, sectors, roads, ore, rocks
+      let blocked = isInRock(s, tx, ty, 12);
+      if (!blocked) {
+        for (const sec of s.sectors) if (Math.hypot(sec.x - tx, sec.y - ty) < sec.r * 0.72) { blocked = true; break; }
+      }
+      if (!blocked) {
+        for (const o of s.oreFields) if (Math.hypot(o.x - tx, o.y - ty) < o.r + 36) { blocked = true; break; }
+      }
+      if (!blocked && Math.abs(ty - 750) < 55 && tx > 480 && tx < 1920) blocked = true;
+      if (blocked) continue;
+
+      const rad = 11 + rand() * 11;
+      const shade = rand();
+      s.trees.push({ x: tx, y: ty, r: rad, shade, phase: rand() * 6.28 });
+
+      // Bake tree ground shadow onto terrain
+      g.fillStyle = 'rgba(8, 12, 8, 0.38)';
+      g.beginPath(); g.ellipse(tx + rad * 0.48, ty + rad * 0.48, rad * 1.05, rad * 0.85, 0.4, 0, Math.PI * 2); g.fill();
+    }
+
+    // 9. Subtle Strategic Contour Lines / Grid Marks (Ultra-clean military satellite map look)
+    g.strokeStyle = 'rgba(255, 255, 255, 0.028)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 200; x < WORLD_W; x += 200) { g.moveTo(x, 0); g.lineTo(x, WORLD_H); }
+    for (let y = 200; y < WORLD_H; y += 200) { g.moveTo(0, y); g.lineTo(WORLD_W, y); }
+    g.stroke();
+
+    // Clear persistent combat decals for fresh match
+    decalCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+  }
+
+  function stampTreadTrack(x, y, angle, halfWidth) {
+    const dc = decalCtx;
+    dc.save();
+    dc.translate(x, y);
+    dc.rotate(angle);
+    dc.fillStyle = 'rgba(24, 18, 12, 0.24)';
+    dc.fillRect(-3, -halfWidth - 1.5, 6, 3.5);
+    dc.fillRect(-3, halfWidth - 2, 6, 3.5);
+    dc.restore();
+  }
+
+  function stampCrater(x, y, r) {
+    const dc = decalCtx;
+    dc.save();
+    // Outer blast scorch halo
+    const grad = dc.createRadialGradient(x, y, r * 0.15, x, y, r * 1.45);
+    grad.addColorStop(0, 'rgba(12, 10, 8, 0.88)');
+    grad.addColorStop(0.5, 'rgba(34, 24, 16, 0.72)');
+    grad.addColorStop(0.8, 'rgba(54, 42, 28, 0.35)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    dc.fillStyle = grad;
+    dc.beginPath(); dc.arc(x, y, r * 1.45, 0, Math.PI * 2); dc.fill();
+
+    // Inner crater rim highlight (upper-left lit, lower-right deep pit)
+    dc.fillStyle = 'rgba(18, 14, 10, 0.85)';
+    dc.beginPath(); dc.arc(x, y, r * 0.62, 0, Math.PI * 2); dc.fill();
+    dc.strokeStyle = 'rgba(108, 86, 62, 0.45)';
+    dc.lineWidth = 1.6;
+    dc.beginPath(); dc.arc(x, y, r * 0.68, 0.2, 2.7); dc.stroke();
+    dc.restore();
+  }
+
+  function stampWreckage(x, y, angle, radius) {
+    const dc = decalCtx;
+    dc.save();
+    dc.translate(x, y);
+    dc.rotate(angle);
+    // Oil spill & charred hull silhouette
+    dc.fillStyle = 'rgba(10, 10, 10, 0.55)';
+    dc.beginPath(); dc.ellipse(0, 0, radius * 1.2, radius * 0.9, 0, 0, Math.PI * 2); dc.fill();
+    dc.fillStyle = '#242220';
+    dc.fillRect(-radius * 0.85, -radius * 0.6, radius * 1.7, radius * 1.2);
+    dc.strokeStyle = '#121010';
+    dc.lineWidth = 1.5;
+    dc.strokeRect(-radius * 0.85, -radius * 0.6, radius * 1.7, radius * 1.2);
+    dc.restore();
+  }
+
+  // ============================================================
+  // 4. GAME STATE & INITIALIZATION
+  // ============================================================
+  let nextId = 1;
+  const uid = () => nextId++;
+
+  const canvas = document.getElementById('battlefield');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimap');
+  const miniCtx = miniCanvas.getContext('2d');
+
+  let viewW = 800, viewH = 600, dpr = 1;
+  let activeTab = 'units';
+  let difficulty = 'normal';
+  let gameStarted = false;
+  let paused = false;
+  let gameSpeed = 1.0;
+
+  const cam = { x: 0, y: 550, zoom: 0.95, shake: 0 };
+
+  let toolMode = 'select';
+  let placingBuildingType = null;
+
+  const keys = {};
+  const pointer = {
+    screenX: 0, screenY: 0, worldX: 0, worldY: 0,
+    down: false, button: 0, startScreenX: 0, startScreenY: 0,
+    startWorldX: 0, startWorldY: 0, dragging: false, panning: false,
+    trenchPath: [], lastClickTime: 0, lastClickedId: null
+  };
+  let miniDragging = false;
+  let state = null;
+
+  function addCameraShake(wx, wy, strength) {
+    const cx = cam.x + (viewW / cam.zoom) * 0.5;
+    const cy = cam.y + (viewH / cam.zoom) * 0.5;
+    const d = Math.hypot(wx - cx, wy - cy);
+    const maxD = Math.max(viewW, viewH) / cam.zoom * 0.9;
+    if (d < maxD) {
+      const imp = strength * (1 - d / maxD);
+      cam.shake = Math.min(18, Math.max(cam.shake, imp));
+    }
+  }
+
+  function createInitialState() {
+    nextId = 1;
+    const s = {
+      time: 0,
+      gameOver: false,
+      winner: null,
+      dominationTimer: 0,
+      dominationHolder: null,
+      stats: { kills: 0, trenchesDug: 0 },
+      factions: {
+        red:  { credits: 1650, powerGen: 0, powerUse: 0, income: 0, unitQueue: [] },
+        blue: { credits: 1500, powerGen: 0, powerUse: 0, income: 0, unitQueue: [], aiTimer: 2.0, waveTimer: 16, expandTimer: 6 }
+      },
+      powers: {
+        para:      { cd: 0,  maxCd: 34 },
+        airstrike: { cd: 10, maxCd: 44 },
+        iron:      { cd: 18, maxCd: 52 }
+      },
+      sectors: [
+        { id: 1, name: '红军司令部',   x: 310,  y: 1210, r: 215, owner: 'red',     capture: 100,  income: 10 },
+        { id: 2, name: '西郊雷达山丘', x: 540,  y: 740,  r: 160, owner: 'neutral', capture: 0,    income: 14 },
+        { id: 3, name: '北翼高地',     x: 760,  y: 320,  r: 165, owner: 'neutral', capture: 0,    income: 16 },
+        { id: 4, name: '中央金矿枢纽', x: 1200, y: 750,  r: 185, owner: 'neutral', capture: 0,    income: 24 },
+        { id: 5, name: '南翼桥头堡',   x: 1640, y: 1180, r: 165, owner: 'neutral', capture: 0,    income: 16 },
+        { id: 6, name: '东郊军工区',   x: 1860, y: 760,  r: 160, owner: 'neutral', capture: 0,    income: 14 },
+        { id: 7, name: '蓝军司令部',   x: 2090, y: 290,  r: 215, owner: 'blue',    capture: -100, income: 10 }
+      ],
+      oreFields: [
+        { x: 190,  y: 965,  r: 72 },
+        { x: 1105, y: 648,  r: 62 },
+        { x: 1295, y: 852,  r: 62 },
+        { x: 2210, y: 535,  r: 72 }
+      ],
+      rocks: [
+        { x: 920,  y: 540,  rx: 74, ry: 44, rot: -0.3 },
+        { x: 1480, y: 960,  rx: 76, ry: 44, rot: -0.3 },
+        { x: 880,  y: 1060, rx: 60, ry: 36, rot: 0.4 },
+        { x: 1520, y: 440,  rx: 60, ry: 36, rot: 0.4 }
+      ],
+      trees: [],
+      buildings: [],
+      units: [],
+      harvesters: [],
+      trenches: [],
+      wires: [],
+      projectiles: [],
+      beams: [],
+      particles: [],
+      shockwaves: [],
+      lights: [],
+      casings: [],
+      floatTexts: [],
+      planes: [],
+      parachutes: [],
+      clouds: Array.from({ length: 7 }, (_, i) => ({
+        x: Math.random() * WORLD_W,
+        y: (i + 0.35) * (WORLD_H / 7),
+        w: 220 + Math.random() * 170,
+        h: 85 + Math.random() * 65,
+        vx: 10 + Math.random() * 7
+      })),
+      moveMarkers: []
+    };
+
+    bakeRealisticTerrain(s);
+
+    // Red Base (Bottom-Left)
+    addBuilding(s, 'red', 'hq', 255, 1245);
+    addBuilding(s, 'red', 'power', 160, 1170);
+    addBuilding(s, 'red', 'barracks', 378, 1295);
+    addBuilding(s, 'red', 'refinery', 235, 1100);
+
+    createTrenchChain(s, 'red', [
+      { x: 432, y: 1055 }, { x: 472, y: 1080 }, { x: 510, y: 1112 }, { x: 540, y: 1152 }, { x: 562, y: 1198 }
+    ], true);
+
+    for (let i = 0; i < 4; i++) addUnit(s, 'red', 'conscript', 432 + i * 26, 1142 + i * 16);
+    addUnit(s, 'red', 'engineer', 392, 1188);
+    addUnit(s, 'red', 'engineer', 422, 1222);
+    addUnit(s, 'red', 'rhino', 498, 1225);
+
+    // Blue Base (Top-Right)
+    addBuilding(s, 'blue', 'hq', 2145, 255);
+    addBuilding(s, 'blue', 'power', 2240, 330);
+    addBuilding(s, 'blue', 'barracks', 2022, 205);
+    addBuilding(s, 'blue', 'refinery', 2165, 400);
+
+    createTrenchChain(s, 'blue', [
+      { x: 1968, y: 445 }, { x: 1928, y: 420 }, { x: 1890, y: 388 }, { x: 1860, y: 348 }, { x: 1838, y: 302 }
+    ], true);
+
+    for (let i = 0; i < 4; i++) addUnit(s, 'blue', 'conscript', 1940 - i * 24, 345 - i * 14);
+    addUnit(s, 'blue', 'engineer', 1990, 310);
+    addUnit(s, 'blue', 'rhino', 1890, 270);
+
+    recalcEconomy(s);
+    return s;
+  }
+
+  function addBuilding(s, faction, type, x, y) {
+    const def = BUILDING_DEFS[type];
+    const b = {
+      id: uid(), faction, type, x, y,
+      hp: def.hp, maxHp: def.hp, size: def.size,
+      cd: 0, buildAnim: 1.0,
+      rallyX: x + (faction === 'red' ? 95 : -95),
+      rallyY: y + (faction === 'red' ? -75 : 75),
+      smokeTimer: 0
+    };
+    s.buildings.push(b);
+    if (def.spawnsHarvester) {
+      s.harvesters.push({
+        id: uid(), faction, homeId: b.id, x: x + (faction === 'red' ? -30 : 30), y: y - 10,
+        angle: 0, cargo: 0, state: 'toOre', targetOre: null, hp: 380, maxHp: 380, treadDist: 0
+      });
+    }
+    return b;
+  }
+
+  function addUnit(s, faction, type, x, y) {
+    const def = UNIT_DEFS[type];
+    const u = {
+      id: uid(), faction, type, x, y,
+      angle: faction === 'red' ? -0.6 : 2.5,
+      turretAngle: faction === 'red' ? -0.6 : 2.5,
+      hp: def.hp, maxHp: def.hp, radius: def.radius,
+      selected: false, cd: Math.random() * 0.18,
+      order: null, trenchId: null,
+      kills: 0, vet: 0, ironTimer: 0,
+      recoil: 0, muzzleFlash: 0, walkPhase: Math.random() * 6.28,
+      treadDist: 0, reloadVis: 1.0
+    };
+    s.units.push(u);
+    return u;
+  }
+
+  function createTrenchChain(s, faction, pts, instant = false) {
+    const created = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const prev = pts[Math.max(0, i - 1)];
+      const next = pts[Math.min(pts.length - 1, i + 1)];
+      const angle = Math.atan2(next.y - prev.y, next.x - prev.x);
+      const t = {
+        id: uid(), faction, x: p.x, y: p.y, angle,
+        hp: 360, maxHp: 360,
+        progress: instant ? 1 : 0.22,
+        occupants: [],
+        prevId: created.length > 0 ? created[created.length - 1].id : null
+      };
+      s.trenches.push(t);
+      created.push(t);
+    }
+    if (faction === 'red' && !instant) s.stats.trenchesDug += created.length;
+    return created;
+  }
+
+  // ============================================================
+  // 5. ECONOMY & BUILDABILITY
+  // ============================================================
+  function recalcEconomy(s) {
+    for (const fac of ['red', 'blue']) {
+      let gen = 0, use = 0, inc = 0;
+      for (const b of s.buildings) {
+        if (b.faction !== fac) continue;
+        const d = BUILDING_DEFS[b.type];
+        if (d.power > 0) gen += d.power;
+        else if (d.power < 0) use += -d.power;
+        if (d.income) inc += d.income;
+      }
+      for (const sec of s.sectors) if (sec.owner === fac) inc += sec.income;
+      s.factions[fac].powerGen = gen;
+      s.factions[fac].powerUse = use;
+      s.factions[fac].income = inc;
+    }
+  }
+
+  function hasPower(s, fac) { return s.factions[fac].powerGen >= s.factions[fac].powerUse; }
+  function hasBuilding(s, fac, type) { return s.buildings.some(b => b.faction === fac && b.type === type); }
+
+  function isInRock(s, x, y, pad = 12) {
+    for (const r of s.rocks) {
+      const dx = x - r.x, dy = y - r.y;
+      const c = Math.cos(-r.rot), sn = Math.sin(-r.rot);
+      const lx = dx * c - dy * sn;
+      const ly = dx * sn + dy * c;
+      const nx = lx / (r.rx + pad);
+      const ny = ly / (r.ry + pad);
+      if (nx * nx + ny * ny < 1) return true;
+    }
+    return false;
+  }
+
+  function canBuildAt(s, faction, x, y, radius = 30, allowEngineer = false) {
+    if (x < 55 || x > WORLD_W - 55 || y < 55 || y > WORLD_H - 55) return false;
+    if (isInRock(s, x, y, radius * 0.7)) return false;
+    for (const b of s.buildings) if (Math.hypot(b.x - x, b.y - y) < b.size + radius + 10) return false;
+    for (const sec of s.sectors) if (Math.hypot(sec.x - x, sec.y - y) < 36 + radius * 0.4) return false;
+
+    let near = false;
+    for (const sec of s.sectors) if (sec.owner === faction && Math.hypot(sec.x - x, sec.y - y) <= sec.r + 75) { near = true; break; }
+    if (!near) for (const b of s.buildings) if (b.faction === faction && Math.hypot(b.x - x, b.y - y) <= 275) { near = true; break; }
+    if (!near && allowEngineer) {
+      for (const u of s.units) if (u.faction === faction && UNIT_DEFS[u.type].isEngineer && Math.hypot(u.x - x, u.y - y) <= 350) { near = true; break; }
+    }
+    return near;
+  }
+
+  // ============================================================
+  // 6. SIDEBAR MINI-CANVAS PREVIEWS & EVA FEED
+  // ============================================================
+  function drawSidebarThumb(cv, kind, id) {
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    // Subtle military dark slate backdrop
+    const bg = c.createRadialGradient(cv.width * 0.5, cv.height * 0.5, 4, cv.width * 0.5, cv.height * 0.5, 26);
+    bg.addColorStop(0, '#2a3326');
+    bg.addColorStop(1, '#111611');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, cv.width, cv.height);
+
+    c.save();
+    c.translate(cv.width / 2, cv.height / 2);
+
+    if (kind === 'unit') {
+      const fake = {
+        faction: 'red', type: id, x: 0, y: 0, angle: -0.35, turretAngle: -0.35,
+        radius: UNIT_DEFS[id].radius, selected: false, ironTimer: 0, recoil: 0,
+        muzzleFlash: 0, walkPhase: 0, trenchId: null, vet: 0, hp: 100, maxHp: 100, reloadVis: 1
+      };
+      const sc = UNIT_DEFS[id].isInfantry ? 1.15 : (id === 'apocalypse' ? 0.62 : 0.76);
+      c.scale(sc, sc);
+      drawUnitShape(c, fake, true);
+    } else if (kind === 'building') {
+      const fakeB = { faction: 'red', type: id, x: 0, y: 0, size: BUILDING_DEFS[id].size, hp: 100, maxHp: 100, buildAnim: 1 };
+      const sc = Math.min(0.48, 17 / BUILDING_DEFS[id].size);
+      c.scale(sc, sc);
+      drawBuildingShape(c, fakeB, true);
+    } else if (id === 'trench_draw') {
+      c.fillStyle = '#5c4028';
+      c.beginPath(); c.roundRect(-16, -9, 32, 18, 4); c.fill();
+      c.fillStyle = '#b79e72';
+      for (let x = -13; x <= 10; x += 7) { c.fillRect(x, -8, 5, 3); c.fillRect(x, 5, 5, 3); }
+      c.fillStyle = '#24170e';
+      c.fillRect(-14, -4, 28, 8);
+    } else if (id === 'wire_draw') {
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      for (let x = -14; x <= 14; x += 6) { c.moveTo(x - 3, -5); c.lineTo(x + 3, 5); c.moveTo(x + 3, -5); c.lineTo(x - 3, 5); }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function pushEva(msg, tone = 'info') {
+    const feed = document.getElementById('eva-feed');
+    const el = document.createElement('div');
+    const border = tone === 'warn' ? 'border-red-500 text-red-100 bg-red-950/90'
+                 : tone === 'good' ? 'border-emerald-500 text-emerald-100 bg-emerald-950/90'
+                 : 'border-amber-500/80 text-amber-100 bg-neutral-900/90';
+    el.className = `px-2.5 py-1.5 rounded border-l-4 ${border} text-xs shadow-lg backdrop-blur transition-opacity duration-500`;
+    el.innerHTML = `<span class="font-mono font-bold opacity-80 mr-1">[EVA]</span>${msg}`;
+    feed.appendChild(el);
+    while (feed.children.length > 4) feed.removeChild(feed.firstChild);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 500); }, 4500);
+  }
+
+  function addFloatText(x, y, text, color = '#facc15') {
+    state.floatTexts.push({ x, y, text, color, life: 1.2, maxLife: 1.2 });
+  }
+
+  function setToolMode(mode, bannerMsg = null) {
+    toolMode = mode;
+    if (mode !== 'place_building') placingBuildingType = null;
+    pointer.trenchPath = [];
+    document.querySelectorAll('[data-mode]').forEach(btn => btn.classList.toggle('ra-btn-active', btn.dataset.mode === mode));
+    const banner = document.getElementById('tool-banner');
+    const bannerTxt = document.getElementById('tool-banner-text');
+    if (bannerMsg) { bannerTxt.textContent = bannerMsg; banner.classList.remove('hidden'); }
+    else if (mode === 'trench') { bannerTxt.textContent = '⛏ 挖战壕模式：在己方领土或工兵附近按住左键拖拽画出战壕线（$35/节）'; banner.classList.remove('hidden'); }
+    else if (mode === 'wire') { bannerTxt.textContent = '⛓ 铁丝网模式：在战壕前方拖拽铺设阻绝铁丝网（$20/节）'; banner.classList.remove('hidden'); }
+    else if (mode === 'attack') { bannerTxt.textContent = '⚔ 攻击移动：左键点击战场，选中部队将沿途自动接敌'; banner.classList.remove('hidden'); }
+    else banner.classList.add('hidden');
+  }
+
+  function startPlaceBuilding(type) {
+    const def = BUILDING_DEFS[type];
+    if (state.factions.red.credits < def.cost) {
+      pushEva(`军费不足！建造 ${def.name} 需要 $${def.cost}`, 'warn');
+      SFX.ui(210, 0.11); return;
+    }
+    placingBuildingType = type;
+    setToolMode('place_building', `🏭 部署 ${def.name} ($${def.cost})：左键放置，右键取消`);
+    SFX.ui(540, 0.06);
+  }
+
+  function queueUnit(type) {
+    const def = UNIT_DEFS[type];
+    if (!hasBuilding(state, 'red', def.req) || (def.req2 && !hasBuilding(state, 'red', def.req2))) {
+      const needName = !hasBuilding(state, 'red', def.req) ? BUILDING_DEFS[def.req].name : BUILDING_DEFS[def.req2].name;
+      pushEva(`需先建造【${needName}】方可生产 ${def.name}`, 'warn');
+      SFX.ui(210, 0.1); return;
+    }
+    if (state.factions.red.credits < def.cost) {
+      pushEva(`军费不足！训练 ${def.name} 需要 $${def.cost}`, 'warn');
+      SFX.ui(210, 0.1); return;
+    }
+    if (state.factions.red.unitQueue.length >= 12) { pushEva('生产队列已满（最多 12 个）', 'warn'); return; }
+    state.factions.red.credits -= def.cost;
+    state.factions.red.unitQueue.push({ type, progress: 0, total: def.buildTime });
+    SFX.ui(630, 0.055);
+    renderSidebarCards();
+  }
+
+  function renderSidebarCards() {
+    if (!state) return;
+    const grid = document.getElementById('sidebar-grid');
+    grid.innerHTML = '';
+    const credits = state.factions.red.credits;
+
+    if (activeTab === 'units') {
+      const counts = {};
+      for (const q of state.factions.red.unitQueue) counts[q.type] = (counts[q.type] || 0) + 1;
+      Object.values(UNIT_DEFS).forEach(def => {
+        const unlocked = hasBuilding(state, 'red', def.req) && (!def.req2 || hasBuilding(state, 'red', def.req2));
+        const affordable = credits >= def.cost;
+        const qCount = counts[def.id] || 0;
+        const activeJob = state.factions.red.unitQueue[0]?.type === def.id ? state.factions.red.unitQueue[0] : null;
+        const pct = activeJob ? Math.min(100, (activeJob.progress / activeJob.total) * 100) : 0;
+
+        const btn = document.createElement('button');
+        btn.className = `relative overflow-hidden text-left p-2 rounded-lg border transition flex flex-col justify-between min-h-[84px] ${
+          !unlocked ? 'opacity-45 border-[var(--border)] bg-[var(--background)] cursor-not-allowed'
+          : 'border-[var(--border)] bg-[var(--background)] hover:border-red-500 cursor-pointer'
+        }`;
+        btn.innerHTML = `
+          <div data-prog="${def.id}" class="absolute inset-0 bg-red-600/25 pointer-events-none transition-all duration-100" style="width:${pct}%"></div>
+          <div class="relative z-10 flex items-center justify-between gap-1">
+            <canvas class="unit-thumb" width="44" height="34"></canvas>
+            <span class="text-xs font-mono font-bold ${affordable ? 'text-amber-500' : 'text-red-400'}">$${def.cost}</span>
+          </div>
+          <div class="relative z-10 mt-1.5">
+            <div class="font-bold text-xs leading-tight">${def.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${unlocked ? def.tag : '需 ' + (!hasBuilding(state, 'red', def.req) ? BUILDING_DEFS[def.req].name : BUILDING_DEFS[def.req2].name)}</div>
+          </div>
+          ${qCount > 0 ? `<span class="absolute top-1 right-1 z-20 px-1.5 py-0.5 rounded bg-red-600 text-white font-mono text-xs font-bold leading-none shadow">×${qCount}</span>` : ''}
+        `;
+        drawSidebarThumb(btn.querySelector('canvas'), 'unit', def.id);
+        btn.addEventListener('mouseenter', () => { document.getElementById('sidebar-tip').textContent = `${def.name}：${def.desc}`; });
+        btn.addEventListener('click', () => { SFX.init(); queueUnit(def.id); });
+        grid.appendChild(btn);
+      });
+    } else if (activeTab === 'buildings') {
+      Object.values(BUILDING_DEFS).filter(b => b.buildable && !b.isFort).forEach(def => {
+        const affordable = credits >= def.cost;
+        const isSel = toolMode === 'place_building' && placingBuildingType === def.id;
+        const btn = document.createElement('button');
+        btn.className = `text-left p-2 rounded-lg border transition flex flex-col justify-between min-h-[84px] cursor-pointer ${
+          isSel ? 'border-red-500 bg-red-600/15 ring-1 ring-red-500' : 'border-[var(--border)] bg-[var(--background)] hover:border-red-500'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <canvas class="unit-thumb" width="44" height="34"></canvas>
+            <span class="text-xs font-mono font-bold ${affordable ? 'text-amber-500' : 'text-red-400'}">$${def.cost}</span>
+          </div>
+          <div class="mt-1.5">
+            <div class="font-bold text-xs leading-tight">${def.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${def.tag}</div>
+          </div>
+        `;
+        drawSidebarThumb(btn.querySelector('canvas'), 'building', def.id);
+        btn.addEventListener('mouseenter', () => { document.getElementById('sidebar-tip').textContent = `${def.name}：${def.desc}`; });
+        btn.addEventListener('click', () => { SFX.init(); startPlaceBuilding(def.id); renderSidebarCards(); });
+        grid.appendChild(btn);
+      });
+    } else {
+      FORT_ITEMS.forEach(item => {
+        const affordable = credits >= item.cost;
+        const active = (item.id === 'trench_draw' && toolMode === 'trench') ||
+                       (item.id === 'wire_draw' && toolMode === 'wire') ||
+                       (toolMode === 'place_building' && placingBuildingType === item.id);
+        const btn = document.createElement('button');
+        btn.className = `text-left p-2 rounded-lg border transition flex flex-col justify-between min-h-[86px] cursor-pointer ${
+          active ? 'border-amber-500 bg-amber-500/15 ring-1 ring-amber-500' : 'border-[var(--border)] bg-[var(--background)] hover:border-amber-500'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <canvas class="unit-thumb" width="44" height="34"></canvas>
+            <span class="text-xs font-mono font-bold ${affordable ? 'text-amber-500' : 'text-red-400'}">$${item.cost}</span>
+          </div>
+          <div class="mt-1.5">
+            <div class="font-bold text-xs leading-tight">${item.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${item.tag}</div>
+          </div>
+        `;
+        const kind = (item.id === 'pillbox' || item.id === 'tesla_coil') ? 'building' : 'fort';
+        drawSidebarThumb(btn.querySelector('canvas'), kind, item.id);
+        btn.addEventListener('mouseenter', () => { document.getElementById('sidebar-tip').textContent = `${item.name}：${item.desc}`; });
+        btn.addEventListener('click', () => { SFX.init(); item.action(); renderSidebarCards(); });
+        grid.appendChild(btn);
+      });
+    }
+  }
+
+  // ============================================================
+  // 7. SKY COMMAND SUPER POWERS
+  // ============================================================
+  function activatePower(key) {
+    SFX.init();
+    if (state.powers[key].cd > 0) { pushEva('高空支援技能正在冷却中！', 'warn'); return; }
+    const labels = {
+      para: '🪂 空降伞兵：点击战场空投 4名动员兵 + 1名战壕工兵',
+      airstrike: '✈ 米格轰炸：点击目标召唤三机编队低空地毯轰炸',
+      iron: '🛡 铁幕装置：点击友军集群激活 9 秒无敌暗红护盾'
+    };
+    setToolMode('power_' + key, labels[key]);
+  }
+
+  function executePowerAt(key, wx, wy) {
+    const p = state.powers[key];
+    p.cd = hasBuilding(state, 'red', 'radar') ? p.maxCd * 0.72 : p.maxCd;
+
+    if (key === 'para') {
+      ['conscript', 'conscript', 'conscript', 'conscript', 'engineer'].forEach((t, i) => {
+        const ang = (i / 5) * Math.PI * 2;
+        const dist = i === 4 ? 0 : 28;
+        state.parachutes.push({
+          faction: 'red', type: t,
+          x: Math.max(60, Math.min(WORLD_W - 60, wx + Math.cos(ang) * dist)),
+          y: Math.max(60, Math.min(WORLD_H - 60, wy + Math.sin(ang) * dist)),
+          alt: 210 + i * 20, sway: Math.random() * 6.28
+        });
+      });
+      pushEva('空降部队已离机，正在空投至前线坐标！', 'good');
+      SFX.ui(780, 0.14);
+    } else if (key === 'airstrike') {
+      const angle = -Math.PI * 0.22;
+      for (let i = -1; i <= 1; i++) {
+        const perpX = -Math.sin(angle) * i * 44;
+        const perpY = Math.cos(angle) * i * 44;
+        state.planes.push({
+          x: wx - Math.cos(angle) * 840 + perpX,
+          y: wy - Math.sin(angle) * 840 + perpY,
+          tx: wx + perpX, ty: wy + perpY,
+          angle, speed: 560, dropped: false, life: 3.4
+        });
+      }
+      pushEva('米格轰炸编队突破防线，即将投弹！', 'good');
+      SFX.jetFlyby();
+    } else if (key === 'iron') {
+      let affected = 0;
+      for (const u of state.units) {
+        if (u.faction === 'red' && Math.hypot(u.x - wx, u.y - wy) <= 140) { u.ironTimer = 9.0; affected++; }
+      }
+      state.shockwaves.push({ x: wx, y: wy, r: 10, maxR: 150, color: '#d946ef', life: 0.55, maxLife: 0.55 });
+      state.lights.push({ x: wx, y: wy, r: 170, color: 'rgba(217, 70, 239, 0.7)', life: 0.5, maxLife: 0.5 });
+      pushEva(`铁幕装置启动！${affected} 个友军单位进入无敌护盾状态`, 'good');
+      SFX.tesla(wx, wy);
+    }
+    setToolMode('select');
+  }
+
+  // ============================================================
+  // 8. CINEMATIC EXPLOSION, LIGHTING & COMBAT SIMULATION
+  // ============================================================
+  function spawnExplosion(x, y, intensity = 1.0) {
+    // intensity: 0.45 rifle/small, 0.85 shell, 1.25 tank death, 1.8 V3 / airstrike
+    addCameraShake(x, y, intensity * 6.5);
+
+    // 1. Dynamic radial warm light flash
+    state.lights.push({
+      x, y, r: 52 + intensity * 85,
+      color: 'rgba(255, 175, 65, 0.82)',
+      life: 0.16 + intensity * 0.1, maxLife: 0.16 + intensity * 0.1
+    });
+
+    // 2. Supersonic expanding shockwave ring
+    if (intensity >= 0.75) {
+      state.shockwaves.push({
+        x, y, r: 4, maxR: 28 + intensity * 56,
+        color: intensity > 1.3 ? 'rgba(254, 215, 170, 0.9)' : 'rgba(255, 255, 255, 0.65)',
+        life: 0.28 + intensity * 0.14, maxLife: 0.28 + intensity * 0.14
+      });
+    }
+
+    // 3. Hot core flash + billowing fireball puffs (additive)
+    const fireCount = Math.floor(6 + intensity * 12);
+    for (let i = 0; i < fireCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (12 + Math.random() * 58) * intensity;
+      const palette = ['#ffffff', '#fef08a', '#fb923c', '#ea580c', '#dc2626'];
+      state.particles.push({
+        kind: 'fire',
+        x: x + (Math.random() - 0.5) * 8 * intensity,
+        y: y + (Math.random() - 0.5) * 8 * intensity,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        r: (4 + Math.random() * 8) * intensity,
+        grow: 16 * intensity,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        life: 0.2 + Math.random() * 0.28 * intensity,
+        maxLife: 0.48 * intensity
+      });
+    }
+
+    // 4. Flying incandescent shrapnel / glowing sparks
+    const sparkCount = Math.floor(5 + intensity * 10);
+    for (let i = 0; i < sparkCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (95 + Math.random() * 190) * Math.sqrt(intensity);
+      state.particles.push({
+        kind: 'spark',
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        r: 1.5 + Math.random() * 1.5,
+        color: Math.random() < 0.5 ? '#fef08a' : '#fb923c',
+        life: 0.22 + Math.random() * 0.35, maxLife: 0.57
+      });
+    }
+
+    // 5. Dense dark oil-smoke plume drifting with wind
+    const smokeCount = Math.floor(4 + intensity * 8);
+    for (let i = 0; i < smokeCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (8 + Math.random() * 34) * intensity;
+      const shade = 24 + Math.floor(Math.random() * 34);
+      state.particles.push({
+        kind: 'smoke',
+        x: x + (Math.random() - 0.5) * 10 * intensity,
+        y: y + (Math.random() - 0.5) * 10 * intensity,
+        vx: Math.cos(a) * sp + 14, vy: Math.sin(a) * sp - 10,
+        r: (6 + Math.random() * 8) * intensity,
+        grow: 14 * intensity,
+        color: `rgb(${shade},${shade},${shade})`,
+        life: 0.75 + Math.random() * 1.05 * intensity,
+        maxLife: 1.8 * intensity
+      });
+    }
+
+    // 6. Stamp permanent blast crater onto battlefield decal layer
+    if (intensity >= 0.85) {
+      stampCrater(x, y, 10 + intensity * 12);
+    }
+  }
+
+  function step(dt) {
+    if (!state || state.gameOver) return;
+    state.time += dt;
+    if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - dt * 28);
+
+    for (const c of state.clouds) {
+      c.x += c.vx * dt;
+      if (c.x - c.w > WORLD_W) c.x = -c.w;
+    }
+
+    const radarBonus = hasBuilding(state, 'red', 'radar') ? 1.3 : 1.0;
+    for (const k of Object.keys(state.powers)) {
+      if (state.powers[k].cd > 0) state.powers[k].cd = Math.max(0, state.powers[k].cd - dt * radarBonus);
+    }
+
+    recalcEconomy(state);
+    const diffCfg = DIFFICULTIES[difficulty];
+    state.factions.red.credits += state.factions.red.income * dt;
+    state.factions.blue.credits += state.factions.blue.income * diffCfg.aiIncomeMult * dt;
+
+    stepHarvesters(dt);
+    stepProduction('red', dt);
+    stepProduction('blue', dt);
+    stepTrenches(dt);
+    stepUnits(dt);
+    stepBuildings(dt);
+    stepProjectilesAndFX(dt);
+    stepSectors(dt);
+    stepAI(dt);
+
+    const redHQ = state.buildings.some(b => b.faction === 'red' && b.type === 'hq');
+    const blueHQ = state.buildings.some(b => b.faction === 'blue' && b.type === 'hq');
+    if (!blueHQ) triggerEndGame('red', '敌方蓝军建造厂已被彻底夷为平地！');
+    else if (!redHQ) triggerEndGame('blue', '我方总司令部建造厂已失守……');
+  }
+
+  function stepHarvesters(dt) {
+    for (let i = state.harvesters.length - 1; i >= 0; i--) {
+      const h = state.harvesters[i];
+      if (h.hp <= 0) { state.harvesters.splice(i, 1); continue; }
+      const home = state.buildings.find(b => b.id === h.homeId);
+      if (!home) { state.harvesters.splice(i, 1); continue; }
+
+      let moved = 0;
+      if (h.state === 'toOre') {
+        if (!h.targetOre) {
+          let best = state.oreFields[0], bestD = Infinity;
+          for (const o of state.oreFields) {
+            const d = Math.hypot(o.x - home.x, o.y - home.y);
+            if (d < bestD) { bestD = d; best = o; }
+          }
+          h.targetOre = best;
+        }
+        const dx = h.targetOre.x - h.x, dy = h.targetOre.y - h.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 28) {
+          h.angle = Math.atan2(dy, dx);
+          moved = 48 * dt;
+          h.x += (dx / d) * moved; h.y += (dy / d) * moved;
+        } else {
+          h.cargo += 40 * dt;
+          if (Math.random() < 0.25) {
+            state.particles.push({ kind: 'spark', x: h.x + Math.cos(h.angle) * 14, y: h.y + Math.sin(h.angle) * 14, vx: (Math.random() - 0.5) * 28, vy: -12 - Math.random() * 18, r: 2, color: '#fbbf24', life: 0.26, maxLife: 0.26 });
+          }
+          if (h.cargo >= 120) h.state = 'toHome';
+        }
+      } else {
+        const dx = home.x - h.x, dy = home.y - h.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 40) {
+          h.angle = Math.atan2(dy, dx);
+          moved = 46 * dt;
+          h.x += (dx / d) * moved; h.y += (dy / d) * moved;
+        } else {
+          const bonus = Math.round(h.cargo);
+          state.factions[h.faction].credits += bonus;
+          if (h.faction === 'red') addFloatText(home.x, home.y - 26, `+$${bonus}`, '#fbbf24');
+          h.cargo = 0; h.state = 'toOre';
+        }
+      }
+      if (moved > 0) {
+        h.treadDist += moved;
+        if (h.treadDist > 11) { h.treadDist = 0; stampTreadTrack(h.x, h.y, h.angle, 9); }
+      }
+    }
+  }
+
+  function stepProduction(fac, dt) {
+    const f = state.factions[fac];
+    if (f.unitQueue.length === 0) return;
+    const job = f.unitQueue[0];
+    const def = UNIT_DEFS[job.type];
+    const prod = state.buildings.filter(b => b.faction === fac && b.type === def.req);
+    if (prod.length === 0) { f.unitQueue.shift(); return; }
+
+    const powerMult = hasPower(state, fac) ? 1.0 : 0.45;
+    job.progress += dt * powerMult * (1 + (prod.length - 1) * 0.35);
+
+    if (job.progress >= job.total) {
+      f.unitQueue.shift();
+      const sp = prod[0];
+      const ang = Math.random() * Math.PI * 2;
+      const u = addUnit(state, fac, job.type, sp.x + Math.cos(ang) * (sp.size + 18), sp.y + Math.sin(ang) * (sp.size + 18));
+      u.order = { type: 'attackMove', x: sp.rallyX + (Math.random() - 0.5) * 42, y: sp.rallyY + (Math.random() - 0.5) * 42 };
+      if (fac === 'red') { SFX.ui(740, 0.08); renderSidebarCards(); }
+    }
+  }
+
+  function stepTrenches(dt) {
+    for (let i = state.trenches.length - 1; i >= 0; i--) {
+      const t = state.trenches[i];
+      if (t.hp <= 0) {
+        for (const id of t.occupants) { const u = state.units.find(x => x.id === id); if (u) u.trenchId = null; }
+        state.trenches.splice(i, 1);
+        continue;
+      }
+      t.occupants = t.occupants.filter(id => {
+        const u = state.units.find(x => x.id === id);
+        return u && u.hp > 0 && u.trenchId === t.id;
+      });
+      if (t.progress < 1) {
+        let rate = 0.48;
+        for (const u of state.units) {
+          if (u.faction === t.faction && UNIT_DEFS[u.type].isEngineer && Math.hypot(u.x - t.x, u.y - t.y) < 165) { rate = 1.7; break; }
+        }
+        t.progress = Math.min(1, t.progress + rate * dt);
+        if (Math.random() < 0.35) {
+          state.particles.push({
+            kind: 'smoke', x: t.x + (Math.random() - 0.5) * 20, y: t.y + (Math.random() - 0.5) * 20,
+            vx: (Math.random() - 0.5) * 30, vy: -14 - Math.random() * 20, r: 3.5, grow: 5,
+            color: '#6b4f35', life: 0.42, maxLife: 0.42
+          });
+        }
+      }
+      if (t.progress >= 1 && t.occupants.length === 0) {
+        for (const u of state.units) {
+          if (u.faction !== t.faction && UNIT_DEFS[u.type].isInfantry && Math.hypot(u.x - t.x, u.y - t.y) < 22) {
+            t.faction = u.faction;
+            if (u.faction === 'red') addFloatText(t.x, t.y - 16, '夺取战壕!', '#4ade80');
+            break;
+          }
+        }
+      }
+    }
+    for (let i = state.wires.length - 1; i >= 0; i--) if (state.wires[i].hp <= 0) state.wires.splice(i, 1);
+  }
+
+  function findBestTarget(attacker, range) {
+    let best = null, bestScore = Infinity;
+    const enemyFac = attacker.faction === 'red' ? 'blue' : 'red';
+    const minR = attacker.type && UNIT_DEFS[attacker.type]?.minRange || 0;
+    for (const u of state.units) {
+      if (u.faction !== enemyFac || u.hp <= 0) continue;
+      const d = Math.hypot(u.x - attacker.x, u.y - attacker.y);
+      if (d <= range && d >= minR) {
+        const score = d + (u.trenchId ? 20 : 0);
+        if (score < bestScore) { bestScore = score; best = { kind: 'unit', obj: u, d }; }
+      }
+    }
+    for (const b of state.buildings) {
+      if (b.faction !== enemyFac || b.hp <= 0) continue;
+      const d = Math.hypot(b.x - attacker.x, b.y - attacker.y) - b.size * 0.6;
+      if (d <= range && d >= minR) {
+        const score = d + (BUILDING_DEFS[b.type].isDefense ? -35 : 24);
+        if (score < bestScore) { bestScore = score; best = { kind: 'building', obj: b, d }; }
+      }
+    }
+    return best;
+  }
+
+  function fireWeapon(attacker, targetObj, weapon, dmg, splash = 0, antiArmor = 1, bypassTrench = 0) {
+    const tx = targetObj.x, ty = targetObj.y;
+    const ax = attacker.x, ay = attacker.y;
+    const angle = Math.atan2(ty - ay, tx - ax);
+    if ('turretAngle' in attacker) attacker.turretAngle = angle;
+    if ('recoil' in attacker) attacker.recoil = 1.0;
+    if ('muzzleFlash' in attacker) attacker.muzzleFlash = 0.085;
+
+    if (weapon === 'tesla') {
+      SFX.tesla(ax, ay);
+      applyDamage(targetObj, dmg, attacker, antiArmor, bypassTrench);
+      state.beams.push({ x1: ax, y1: ay, x2: tx, y2: ty, life: 0.26, maxLife: 0.26 });
+      state.lights.push({ x: ax, y: ay, r: 75, color: 'rgba(56, 189, 248, 0.72)', life: 0.2, maxLife: 0.2 });
+      state.lights.push({ x: tx, y: ty, r: 85, color: 'rgba(125, 211, 252, 0.75)', life: 0.22, maxLife: 0.22 });
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        state.particles.push({ kind: 'spark', x: tx, y: ty, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, r: 2, color: '#bae6fd', life: 0.2, maxLife: 0.2 });
+      }
+      return;
+    }
+
+    if (weapon === 'bullet') {
+      SFX.rifle(ax, ay);
+      const mx = ax + Math.cos(angle) * 12, my = ay + Math.sin(angle) * 12;
+      state.lights.push({ x: mx, y: my, r: 28, color: 'rgba(254, 240, 138, 0.55)', life: 0.06, maxLife: 0.06 });
+      // Eject brass casing
+      if (state.casings.length < 140) {
+        const ea = angle + Math.PI * 0.55 + (Math.random() - 0.5) * 0.4;
+        state.casings.push({ x: ax, y: ay, vx: Math.cos(ea) * 32, vy: Math.sin(ea) * 32, life: 0.55 });
+      }
+      state.projectiles.push({
+        x: mx, y: my, vx: Math.cos(angle) * 680, vy: Math.sin(angle) * 680,
+        tx, ty, targetObj, attacker, dmg, splash: 0, antiArmor, bypassTrench,
+        weapon: 'bullet', life: 0.42
+      });
+      return;
+    }
+
+    if (weapon === 'missile') {
+      SFX.rocket(ax, ay, false);
+      // RPG Backblast!
+      const bx = ax - Math.cos(angle) * 10, by = ay - Math.sin(angle) * 10;
+      state.particles.push({ kind: 'fire', x: bx, y: by, vx: -Math.cos(angle) * 65, vy: -Math.sin(angle) * 65, r: 5, grow: 12, color: '#fb923c', life: 0.16, maxLife: 0.16 });
+      state.lights.push({ x: ax, y: ay, r: 42, color: 'rgba(251, 146, 60, 0.65)', life: 0.11, maxLife: 0.11 });
+      state.projectiles.push({
+        x: ax + Math.cos(angle) * 10, y: ay + Math.sin(angle) * 10,
+        vx: Math.cos(angle) * 365, vy: Math.sin(angle) * 365,
+        tx, ty, targetObj, attacker, dmg, splash: 22, antiArmor, bypassTrench: 0.25,
+        weapon: 'missile', life: 1.15
+      });
+      return;
+    }
+
+    if (weapon === 'shell') {
+      const twin = attacker.type && UNIT_DEFS[attacker.type]?.twinBarrel;
+      SFX.cannon(ax, ay, !!twin);
+      addCameraShake(ax, ay, twin ? 4.2 : 2.2);
+      const shots = twin ? 2 : 1;
+      for (let s = 0; s < shots; s++) {
+        const off = twin ? (s === 0 ? -5.5 : 5.5) : 0;
+        const px = -Math.sin(angle) * off, py = Math.cos(angle) * off;
+        const mx = ax + Math.cos(angle) * (attacker.radius * 1.25) + px;
+        const my = ay + Math.sin(angle) * (attacker.radius * 1.25) + py;
+
+        // Bright gunflash + directional muzzle smoke + ground dust kick
+        state.lights.push({ x: mx, y: my, r: twin ? 95 : 70, color: 'rgba(255, 200, 90, 0.85)', life: 0.11, maxLife: 0.11 });
+        for (let k = 0; k < 5; k++) {
+          const spA = angle + (Math.random() - 0.5) * 0.7;
+          const sp = 35 + Math.random() * 65;
+          state.particles.push({ kind: 'smoke', x: mx, y: my, vx: Math.cos(spA) * sp, vy: Math.sin(spA) * sp, r: 4.5, grow: 14, color: '#a8a29e', life: 0.48, maxLife: 0.48 });
+        }
+        state.particles.push({ kind: 'fire', x: mx, y: my, vx: Math.cos(angle) * 55, vy: Math.sin(angle) * 55, r: twin ? 8 : 6.5, grow: 12, color: '#fef08a', life: 0.11, maxLife: 0.11 });
+
+        state.projectiles.push({
+          x: mx, y: my, vx: Math.cos(angle) * 520, vy: Math.sin(angle) * 520,
+          tx: tx + (Math.random() - 0.5) * 10, ty: ty + (Math.random() - 0.5) * 10,
+          targetObj, attacker, dmg: dmg / shots, splash: splash || 24, antiArmor, bypassTrench: 0.35,
+          weapon: 'shell', life: 0.9
+        });
+      }
+      return;
+    }
+
+    if (weapon === 'v3') {
+      SFX.rocket(ax, ay, true);
+      if ('reloadVis' in attacker) attacker.reloadVis = 0;
+      state.lights.push({ x: ax, y: ay, r: 95, color: 'rgba(251, 146, 60, 0.85)', life: 0.28, maxLife: 0.28 });
+      for (let k = 0; k < 10; k++) {
+        const a = Math.random() * Math.PI * 2;
+        state.particles.push({ kind: 'smoke', x: ax, y: ay, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, r: 7, grow: 18, color: '#d6d3d1', life: 0.85, maxLife: 0.85 });
+      }
+      const dist = Math.hypot(tx - ax, ty - ay);
+      const flightTime = Math.max(1.0, Math.min(2.15, dist / 215));
+      state.projectiles.push({
+        x: ax, y: ay, sx: ax, sy: ay,
+        tx: tx + (Math.random() - 0.5) * 22, ty: ty + (Math.random() - 0.5) * 22,
+        t: 0, dur: flightTime, targetObj, attacker, dmg, splash, antiArmor, bypassTrench,
+        weapon: 'v3', life: flightTime + 0.1
+      });
+    }
+  }
+
+  function applyDamage(target, baseDmg, attacker, antiArmor = 1, bypassTrench = 0) {
+    if (!target || target.hp <= 0) return;
+    if (target.ironTimer && target.ironTimer > 0) return;
+
+    let dmg = baseDmg;
+    const isUnit = 'radius' in target;
+    if (isUnit) {
+      if (UNIT_DEFS[target.type].isVehicle) dmg *= antiArmor;
+      if (target.trenchId) dmg *= (1 - 0.60 * (1 - bypassTrench));
+    }
+
+    target.hp -= dmg;
+    if (target.hp <= 0) {
+      target.hp = 0;
+      const isVeh = isUnit && UNIT_DEFS[target.type]?.isVehicle;
+      const isBld = !isUnit;
+      const power = isBld ? 1.65 : isVeh ? 1.25 : 0.45;
+      spawnExplosion(target.x, target.y, power);
+      SFX.explode(target.x, target.y, power);
+
+      if (isVeh) stampWreckage(target.x, target.y, target.angle, target.radius);
+      else if (isBld) stampCrater(target.x, target.y, target.size * 0.9);
+
+      if (attacker && attacker.faction === 'red' && target.faction === 'blue') state.stats.kills++;
+      if (attacker && 'kills' in attacker) {
+        attacker.kills++;
+        const newVet = attacker.kills >= 6 ? 3 : attacker.kills >= 3 ? 2 : attacker.kills >= 1 ? 1 : 0;
+        if (newVet > attacker.vet) {
+          attacker.vet = newVet;
+          attacker.maxHp = Math.round(UNIT_DEFS[attacker.type].hp * (1 + newVet * 0.16));
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + 50);
+          if (attacker.faction === 'red') addFloatText(attacker.x, attacker.y - 18, '★ 晋升老兵!', '#fde047');
+        }
+      }
+    }
+  }
+
+  function stepUnits(dt) {
+    for (let i = state.units.length - 1; i >= 0; i--) if (state.units[i].hp <= 0) state.units.splice(i, 1);
+
+    for (const u of state.units) {
+      const def = UNIT_DEFS[u.type];
+      if (u.cd > 0) u.cd -= dt;
+      if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt * 4.5);
+      if (u.muzzleFlash > 0) u.muzzleFlash = Math.max(0, u.muzzleFlash - dt);
+      if (u.ironTimer > 0) u.ironTimer = Math.max(0, u.ironTimer - dt);
+      if (u.type === 'v3' && u.reloadVis < 1) u.reloadVis = Math.min(1, u.reloadVis + dt / def.cooldown);
+
+      if ((u.vet >= 2 || u.type === 'apocalypse') && u.hp < u.maxHp) {
+        u.hp = Math.min(u.maxHp, u.hp + (u.type === 'apocalypse' ? 6 : 3.5) * dt);
+      }
+
+      // Damaged vehicles emit dark engine smoke!
+      if (def.isVehicle && u.hp < u.maxHp * 0.55 && Math.random() < dt * 7) {
+        state.particles.push({
+          kind: 'smoke', x: u.x + (Math.random() - 0.5) * 8, y: u.y + (Math.random() - 0.5) * 8,
+          vx: 10 + (Math.random() - 0.5) * 8, vy: -14, r: 4, grow: 9,
+          color: u.hp < u.maxHp * 0.25 ? '#292524' : '#57534e', life: 0.65, maxLife: 0.65
+        });
+      }
+
+      if (def.isEngineer) {
+        for (const b of state.buildings) {
+          if (b.faction === u.faction && b.hp < b.maxHp && Math.hypot(b.x - u.x, b.y - u.y) < 115) b.hp = Math.min(b.maxHp, b.hp + 28 * dt);
+        }
+        for (const t of state.trenches) {
+          if (t.faction === u.faction && t.hp < t.maxHp && Math.hypot(t.x - u.x, t.y - u.y) < 115) t.hp = Math.min(t.maxHp, t.hp + 25 * dt);
+        }
+      }
+
+      let inTrench = null;
+      if (u.trenchId) {
+        inTrench = state.trenches.find(t => t.id === u.trenchId && t.faction === u.faction && t.progress >= 1);
+        if (!inTrench) u.trenchId = null;
+      }
+
+      const effRange = def.range * (inTrench ? 1.32 : 1.0) * (1 + u.vet * 0.05);
+      const effCd = def.cooldown * (inTrench ? 0.82 : 1.0) * (1 - u.vet * 0.08);
+      const effDmg = def.dmg * (1 + u.vet * 0.14);
+
+      let wantMove = false, goalX = u.x, goalY = u.y, focusTarget = null;
+
+      if (u.order) {
+        if (u.order.type === 'move') {
+          wantMove = true; goalX = u.order.x; goalY = u.order.y;
+          if (Math.hypot(goalX - u.x, goalY - u.y) < 18) u.order = null;
+        } else if (u.order.type === 'trench') {
+          const tr = state.trenches.find(t => t.id === u.order.trenchId && t.faction === u.faction);
+          if (!tr) u.order = null;
+          else {
+            goalX = tr.x; goalY = tr.y;
+            if (Math.hypot(tr.x - u.x, tr.y - u.y) < 18 && tr.progress >= 1 && tr.occupants.length < 2) {
+              leaveTrench(u); u.trenchId = tr.id; tr.occupants.push(u.id); u.order = null;
+            } else wantMove = true;
+          }
+        } else if (u.order.type === 'attack') {
+          const tgt = state.units.find(x => x.id === u.order.targetId) || state.buildings.find(x => x.id === u.order.targetId);
+          if (!tgt || tgt.hp <= 0) u.order = null;
+          else {
+            focusTarget = tgt;
+            const d = Math.hypot(tgt.x - u.x, tgt.y - u.y) - (tgt.size || 0) * 0.5;
+            if (d > effRange * 0.92) { wantMove = true; goalX = tgt.x; goalY = tgt.y; }
+          }
+        } else if (u.order.type === 'attackMove') {
+          const nearEnemy = findBestTarget(u, effRange + 75);
+          if (nearEnemy && nearEnemy.d <= effRange) { focusTarget = nearEnemy.obj; wantMove = false; }
+          else if (nearEnemy) { wantMove = true; goalX = nearEnemy.obj.x; goalY = nearEnemy.obj.y; }
+          else {
+            wantMove = true; goalX = u.order.x; goalY = u.order.y;
+            if (Math.hypot(goalX - u.x, goalY - u.y) < 24) u.order = null;
+          }
+        }
+      }
+
+      if (wantMove && inTrench && Math.hypot(goalX - inTrench.x, goalY - inTrench.y) > 28) {
+        leaveTrench(u); inTrench = null;
+      }
+
+      if (!wantMove && !inTrench && def.isInfantry) {
+        let bestT = null, bestD = 58;
+        for (const tr of state.trenches) {
+          if (tr.faction === u.faction && tr.progress >= 1 && tr.occupants.length < 2) {
+            const d = Math.hypot(tr.x - u.x, tr.y - u.y);
+            if (d < bestD) { bestD = d; bestT = tr; }
+          }
+        }
+        if (bestT) {
+          if (bestD < 14) { u.trenchId = bestT.id; bestT.occupants.push(u.id); inTrench = bestT; }
+          else { wantMove = true; goalX = bestT.x; goalY = bestT.y; }
+        }
+      }
+
+      if (inTrench) {
+        const slotIdx = inTrench.occupants.indexOf(u.id);
+        const off = slotIdx === 0 ? -8 : 8;
+        u.x += (inTrench.x + Math.cos(inTrench.angle) * off - u.x) * Math.min(1, dt * 10);
+        u.y += (inTrench.y + Math.sin(inTrench.angle) * off - u.y) * Math.min(1, dt * 10);
+      } else if (wantMove) {
+        let spd = def.speed;
+        if (def.isInfantry) {
+          for (const w of state.wires) {
+            if (w.faction !== u.faction && Math.hypot(w.x - u.x, w.y - u.y) < 22) { spd *= 0.35; u.hp -= 9 * dt; break; }
+          }
+        }
+        const dx = goalX - u.x, dy = goalY - u.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        let mx = (dx / dist) * spd, my = (dy / dist) * spd;
+
+        for (const other of state.units) {
+          if (other.id === u.id || other.trenchId) continue;
+          const ox = u.x - other.x, oy = u.y - other.y;
+          const od = Math.hypot(ox, oy);
+          const minD = u.radius + other.radius + 3;
+          if (od > 0.1 && od < minD) {
+            const push = ((minD - od) / minD) * 78;
+            mx += (ox / od) * push; my += (oy / od) * push;
+          }
+        }
+
+        const ox = u.x, oy = u.y;
+        const nx = Math.max(25, Math.min(WORLD_W - 25, u.x + mx * dt));
+        const ny = Math.max(25, Math.min(WORLD_H - 25, u.y + my * dt));
+        if (!isInRock(state, nx, ny, u.radius)) { u.x = nx; u.y = ny; }
+        else if (!isInRock(state, nx, u.y, u.radius)) u.x = nx;
+        else if (!isInRock(state, u.x, ny, u.radius)) u.y = ny;
+
+        const stepDist = Math.hypot(u.x - ox, u.y - oy);
+        if (stepDist > 0.05) {
+          u.angle = Math.atan2(u.y - oy, u.x - ox);
+          u.walkPhase += dt * 10;
+          if (def.isVehicle) {
+            u.treadDist += stepDist;
+            if (u.treadDist > 10) {
+              u.treadDist = 0;
+              stampTreadTrack(u.x, u.y, u.angle, u.radius * 0.72);
+              // Subtle diesel exhaust puff
+              if (Math.random() < 0.25) {
+                state.particles.push({
+                  kind: 'smoke',
+                  x: u.x - Math.cos(u.angle) * u.radius, y: u.y - Math.sin(u.angle) * u.radius,
+                  vx: -Math.cos(u.angle) * 14, vy: -Math.sin(u.angle) * 14 - 6,
+                  r: 3, grow: 7, color: '#44403c', life: 0.42, maxLife: 0.42
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // Tank Crush enemy infantry outside trenches
+      if (def.canCrush) {
+        for (const enemy of state.units) {
+          if (enemy.faction !== u.faction && UNIT_DEFS[enemy.type].isInfantry && !enemy.trenchId && enemy.hp > 0 && enemy.ironTimer <= 0) {
+            if (Math.hypot(enemy.x - u.x, enemy.y - u.y) < u.radius + enemy.radius - 2) {
+              enemy.hp = 0;
+              spawnExplosion(enemy.x, enemy.y, 0.35);
+              SFX.dig(enemy.x, enemy.y);
+              if (u.faction === 'red') { state.stats.kills++; addFloatText(enemy.x, enemy.y - 10, '装甲碾压!', '#f87171'); }
+            }
+          }
+        }
+      }
+
+      if (u.cd <= 0) {
+        let tgt = focusTarget;
+        if (!tgt) {
+          const found = findBestTarget(u, effRange);
+          if (found) tgt = found.obj;
+        } else {
+          const d = Math.hypot(tgt.x - u.x, tgt.y - u.y) - (tgt.size || 0) * 0.5;
+          if (d > effRange || (def.minRange && d < def.minRange)) tgt = null;
+        }
+        if (tgt) {
+          fireWeapon(u, tgt, def.weapon, effDmg, def.splash || 0, def.antiArmor || 1, def.bypassTrench || 0);
+          u.cd = effCd;
+        }
+      }
+    }
+  }
+
+  function leaveTrench(u) {
+    if (!u.trenchId) return;
+    const tr = state.trenches.find(t => t.id === u.trenchId);
+    if (tr) tr.occupants = tr.occupants.filter(id => id !== u.id);
+    u.trenchId = null;
+  }
+
+  function stepBuildings(dt) {
+    for (let i = state.buildings.length - 1; i >= 0; i--) {
+      const b = state.buildings[i];
+      if (b.hp <= 0) { state.buildings.splice(i, 1); continue; }
+      if (b.buildAnim < 1) b.buildAnim = Math.min(1, b.buildAnim + dt * 2.5);
+
+      // Ambient steam from Power Plants & fire/smoke on damaged buildings
+      b.smokeTimer += dt;
+      if (b.type === 'power' && b.smokeTimer > 0.32) {
+        b.smokeTimer = 0;
+        state.particles.push({ kind: 'smoke', x: b.x - 8, y: b.y - 4, vx: 12, vy: -18, r: 5, grow: 12, color: '#d4d4d8', life: 0.95, maxLife: 0.95 });
+      } else if (b.hp < b.maxHp * 0.6 && b.smokeTimer > 0.16) {
+        b.smokeTimer = 0;
+        const rx = b.x + (Math.random() - 0.5) * b.size;
+        const ry = b.y + (Math.random() - 0.5) * b.size;
+        state.particles.push({ kind: 'smoke', x: rx, y: ry, vx: 14, vy: -22, r: 6, grow: 14, color: '#27272a', life: 1.1, maxLife: 1.1 });
+        if (b.hp < b.maxHp * 0.32) {
+          state.particles.push({ kind: 'fire', x: rx, y: ry, vx: (Math.random() - 0.5) * 14, vy: -18, r: 5, grow: 6, color: '#f97316', life: 0.3, maxLife: 0.3 });
+        }
+      }
+
+      const def = BUILDING_DEFS[b.type];
+      if (!def.isDefense) continue;
+      if (b.cd > 0) b.cd -= dt;
+      if (def.power < 0 && !hasPower(state, b.faction)) continue;
+      if (b.cd <= 0) {
+        const found = findBestTarget(b, def.range);
+        if (found) {
+          fireWeapon(b, found.obj, def.weapon, def.dmg, 0, def.weapon === 'tesla' ? 1.3 : 0.72, def.weapon === 'tesla' ? 0.65 : 0);
+          b.cd = def.cooldown;
+        }
+      }
+    }
+  }
+
+  function stepProjectilesAndFX(dt) {
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.life -= dt;
+
+      if (p.weapon === 'v3') {
+        p.t += dt;
+        const u = Math.min(1, p.t / p.dur);
+        p.x = p.sx + (p.tx - p.sx) * u;
+        p.y = p.sy + (p.ty - p.sy) * u;
+        p.alt = Math.sin(u * Math.PI) * 165;
+        if (Math.random() < 0.85) {
+          state.particles.push({ kind: 'smoke', x: p.x, y: p.y - p.alt, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, r: 5, grow: 14, color: '#e5e7eb', life: 0.75, maxLife: 0.75 });
+          state.particles.push({ kind: 'fire', x: p.x, y: p.y - p.alt, vx: 0, vy: 0, r: 3.5, grow: 4, color: '#fb923c', life: 0.14, maxLife: 0.14 });
+        }
+        if (u >= 1) {
+          detonateSplash(p.tx, p.ty, p.splash, p.dmg, p.attacker, p.antiArmor, p.bypassTrench);
+          spawnExplosion(p.tx, p.ty, 1.85);
+          SFX.explode(p.tx, p.ty, 1.75);
+          state.projectiles.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (p.weapon === 'missile' && p.targetObj && p.targetObj.hp > 0) {
+        const a = Math.atan2(p.targetObj.y - p.y, p.targetObj.x - p.x);
+        p.vx = Math.cos(a) * 370; p.vy = Math.sin(a) * 370;
+        if (Math.random() < 0.75) {
+          state.particles.push({ kind: 'smoke', x: p.x, y: p.y, vx: 0, vy: 0, r: 2.8, grow: 8, color: '#e7e5e4', life: 0.35, maxLife: 0.35 });
+        }
+      }
+
+      p.x += p.vx * dt; p.y += p.vy * dt;
+
+      let hit = false;
+      if (p.targetObj && p.targetObj.hp > 0 && Math.hypot(p.x - p.targetObj.x, p.y - p.targetObj.y) < (p.targetObj.radius || p.targetObj.size || 12) + 8) hit = true;
+      else if (Math.hypot(p.x - p.tx, p.y - p.ty) < 12 || p.life <= 0) hit = true;
+
+      if (hit) {
+        if (p.splash > 0) {
+          detonateSplash(p.x, p.y, p.splash, p.dmg, p.attacker, p.antiArmor, p.bypassTrench);
+          const pow = p.weapon === 'shell' ? 0.92 : 0.72;
+          spawnExplosion(p.x, p.y, pow);
+          SFX.explode(p.x, p.y, pow);
+        } else if (p.targetObj && p.targetObj.hp > 0) {
+          applyDamage(p.targetObj, p.dmg, p.attacker, p.antiArmor, p.bypassTrench);
+          state.particles.push({ kind: 'spark', x: p.x, y: p.y, vx: (Math.random() - 0.5) * 65, vy: (Math.random() - 0.5) * 65, r: 2, color: '#fef08a', life: 0.14, maxLife: 0.14 });
+        }
+        state.projectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = state.beams.length - 1; i >= 0; i--) { state.beams[i].life -= dt; if (state.beams[i].life <= 0) state.beams.splice(i, 1); }
+
+    for (let i = state.planes.length - 1; i >= 0; i--) {
+      const pl = state.planes[i];
+      pl.life -= dt;
+      pl.x += Math.cos(pl.angle) * pl.speed * dt;
+      pl.y += Math.sin(pl.angle) * pl.speed * dt;
+      // Wingtip contrails
+      if (Math.random() < 0.7) {
+        const px = -Math.sin(pl.angle) * 20, py = Math.cos(pl.angle) * 20;
+        state.particles.push({ kind: 'smoke', x: pl.x + px, y: pl.y + py, vx: 0, vy: 0, r: 2.5, grow: 7, color: '#f1f5f9', life: 0.55, maxLife: 0.55 });
+        state.particles.push({ kind: 'smoke', x: pl.x - px, y: pl.y - py, vx: 0, vy: 0, r: 2.5, grow: 7, color: '#f1f5f9', life: 0.55, maxLife: 0.55 });
+      }
+      if (!pl.dropped && Math.hypot(pl.x - pl.tx, pl.y - pl.ty) < 46) {
+        pl.dropped = true;
+        for (let k = -1; k <= 1; k++) {
+          const bx = pl.tx + Math.cos(pl.angle) * k * 48;
+          const by = pl.ty + Math.sin(pl.angle) * k * 48;
+          detonateSplash(bx, by, 78, 175, { faction: 'red' }, 1.25, 0.85);
+          spawnExplosion(bx, by, 1.7);
+          SFX.explode(bx, by, 1.6);
+        }
+      }
+      if (pl.life <= 0) state.planes.splice(i, 1);
+    }
+
+    for (let i = state.parachutes.length - 1; i >= 0; i--) {
+      const ch = state.parachutes[i];
+      ch.alt -= 82 * dt;
+      ch.sway += dt * 4;
+      if (ch.alt <= 0) { addUnit(state, ch.faction, ch.type, ch.x, ch.y); state.parachutes.splice(i, 1); }
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.life -= dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      pt.vx *= 0.94; pt.vy *= 0.94;
+      if (pt.grow) pt.r += pt.grow * dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.life -= dt;
+      const p = 1 - Math.max(0, sw.life / sw.maxLife);
+      sw.r = 4 + (sw.maxR - 4) * (1 - Math.pow(1 - p, 2.4));
+      if (sw.life <= 0) state.shockwaves.splice(i, 1);
+    }
+
+    for (let i = state.lights.length - 1; i >= 0; i--) { state.lights[i].life -= dt; if (state.lights[i].life <= 0) state.lights.splice(i, 1); }
+
+    for (let i = state.casings.length - 1; i >= 0; i--) {
+      const cs = state.casings[i];
+      cs.life -= dt; cs.x += cs.vx * dt; cs.y += cs.vy * dt; cs.vx *= 0.9; cs.vy *= 0.9;
+      if (cs.life <= 0) state.casings.splice(i, 1);
+    }
+
+    for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatTexts[i]; ft.life -= dt; ft.y -= 26 * dt;
+      if (ft.life <= 0) state.floatTexts.splice(i, 1);
+    }
+
+    for (let i = state.moveMarkers.length - 1; i >= 0; i--) { state.moveMarkers[i].life -= dt; if (state.moveMarkers[i].life <= 0) state.moveMarkers.splice(i, 1); }
+  }
+
+  function detonateSplash(x, y, radius, dmg, attacker, antiArmor, bypassTrench) {
+    const enemyFac = attacker.faction === 'red' ? 'blue' : 'red';
+    for (const u of state.units) {
+      if (u.faction !== enemyFac || u.hp <= 0) continue;
+      const d = Math.hypot(u.x - x, u.y - y);
+      if (d <= radius) applyDamage(u, dmg * (1 - (d / radius) * 0.52), attacker, antiArmor, bypassTrench);
+    }
+    for (const b of state.buildings) {
+      if (b.faction !== enemyFac || b.hp <= 0) continue;
+      const d = Math.hypot(b.x - x, b.y - y) - b.size * 0.5;
+      if (d <= radius) applyDamage(b, dmg * 0.85, attacker, antiArmor, bypassTrench);
+    }
+  }
+
+  function stepSectors(dt) {
+    let redCount = 0, blueCount = 0;
+    for (const sec of state.sectors) {
+      let rp = 0, bp = 0;
+      for (const u of state.units) {
+        if (Math.hypot(u.x - sec.x, u.y - sec.y) <= sec.r) {
+          const w = UNIT_DEFS[u.type].isInfantry ? 1.55 : 1.0;
+          if (u.faction === 'red') rp += w; else bp += w;
+        }
+      }
+      if (rp > 0 && bp === 0) sec.capture = Math.min(100, sec.capture + Math.min(34, 11 + rp * 5.2) * dt);
+      else if (bp > 0 && rp === 0) sec.capture = Math.max(-100, sec.capture - Math.min(34, 11 + bp * 5.2) * dt);
+
+      const prev = sec.owner;
+      if (sec.capture >= 100 && sec.owner !== 'red') {
+        sec.owner = 'red';
+        if (prev !== 'red') { pushEva(`🚩 已攻克【${sec.name}】(+${sec.income}$/s)！`, 'good'); SFX.capture(true); addFloatText(sec.x, sec.y - 36, `占领 ${sec.name}!`, '#4ade80'); }
+      } else if (sec.capture <= -100 && sec.owner !== 'blue') {
+        sec.owner = 'blue';
+        if (prev !== 'blue') { pushEva(`⚠ 敌军夺取了【${sec.name}】！`, 'warn'); SFX.capture(false); }
+      } else if (Math.abs(sec.capture) < 5 && sec.owner !== 'neutral') sec.owner = 'neutral';
+
+      if (sec.owner === 'red') redCount++; else if (sec.owner === 'blue') blueCount++;
+    }
+
+    const total = state.sectors.length;
+    const redPct = (redCount / total) * 100, bluePct = (blueCount / total) * 100;
+    if (redPct >= 75) {
+      if (state.dominationHolder !== 'red') { state.dominationHolder = 'red'; state.dominationTimer = 30; pushEva('控图率突破 75%！守住 30 秒即可全盘胜利！', 'good'); }
+      state.dominationTimer -= dt;
+      if (state.dominationTimer <= 0) triggerEndGame('red', '我军掌控 75% 以上战区，赢得全面压制胜利！');
+    } else if (bluePct >= 75) {
+      if (state.dominationHolder !== 'blue') { state.dominationHolder = 'blue'; state.dominationTimer = 30; pushEva('⚠ 警告：敌军控图突破 75%，请迅速反击！', 'warn'); }
+      state.dominationTimer -= dt;
+      if (state.dominationTimer <= 0) triggerEndGame('blue', '敌军全面封锁了战区领土……');
+    } else { state.dominationHolder = null; state.dominationTimer = 0; }
+  }
+
+  // ============================================================
+  // 9. ENEMY AI COMMANDER
+  // ============================================================
+  function stepAI(dt) {
+    const ai = state.factions.blue;
+    const cfg = DIFFICULTIES[difficulty];
+    const hq = state.buildings.find(b => b.faction === 'blue' && b.type === 'hq');
+    if (!hq) return;
+
+    ai.aiTimer -= dt;
+    if (ai.aiTimer <= 0) {
+      ai.aiTimer = cfg.aiBuildInterval;
+      if (ai.powerGen <= ai.powerUse + 10 && ai.credits >= 300) { if (tryAIPlaceBuilding('power', hq.x, hq.y, 175)) ai.credits -= 300; }
+      else if (!hasBuilding(state, 'blue', 'barracks') && ai.credits >= 450) { if (tryAIPlaceBuilding('barracks', hq.x, hq.y, 185)) ai.credits -= 450; }
+      else if (!hasBuilding(state, 'blue', 'factory') && ai.credits >= 850) { if (tryAIPlaceBuilding('factory', hq.x, hq.y, 215)) ai.credits -= 850; }
+      else if (state.buildings.filter(b => b.faction === 'blue' && b.type === 'refinery').length < 2 && state.time > 35 && ai.credits >= 600) { if (tryAIPlaceBuilding('refinery', hq.x, hq.y, 225)) ai.credits -= 600; }
+      else if (!hasBuilding(state, 'blue', 'radar') && state.time > 65 && ai.credits >= 650) { if (tryAIPlaceBuilding('radar', hq.x, hq.y, 200)) ai.credits -= 650; }
+      else if (state.buildings.filter(b => b.faction === 'blue' && b.type === 'tesla_coil').length < 2 && state.time > 55 && ai.credits >= 700 && ai.powerGen >= ai.powerUse + 40) {
+        const fwd = state.sectors.find(s => s.owner === 'blue' && s.id !== 7) || { x: hq.x - 160, y: hq.y + 140 };
+        if (tryAIPlaceBuilding('tesla_coil', fwd.x, fwd.y, 130)) ai.credits -= 700;
+      }
+
+      const aiUnits = state.units.filter(u => u.faction === 'blue');
+      if (ai.unitQueue.length < 4 && aiUnits.length < 34) {
+        const hasFac = hasBuilding(state, 'blue', 'factory');
+        const hasRad = hasBuilding(state, 'blue', 'radar');
+        const r = Math.random();
+        let pick = 'conscript';
+        if (hasFac && hasRad && ai.credits >= 1100 && r < 0.22) pick = 'apocalypse';
+        else if (hasFac && ai.credits >= 650 && r < 0.36) pick = 'v3';
+        else if (hasFac && ai.credits >= 450 && r < 0.65) pick = 'rhino';
+        else if (hasRad && ai.credits >= 320 && r < 0.76) pick = 'tesla_trooper';
+        else if (ai.credits >= 200 && r < 0.88) pick = 'rocket';
+        const def = UNIT_DEFS[pick];
+        if (ai.credits >= def.cost && hasBuilding(state, 'blue', def.req)) {
+          ai.credits -= def.cost;
+          ai.unitQueue.push({ type: pick, progress: 0, total: def.buildTime });
+        }
+      }
+    }
+
+    ai.expandTimer -= dt;
+    if (ai.expandTimer <= 0) {
+      ai.expandTimer = 8.5;
+      const idle = state.units.filter(u => u.faction === 'blue' && !u.order && !u.trenchId);
+      if (idle.length >= 3) {
+        let targetSec = null, bestD = Infinity;
+        for (const s of state.sectors) if (s.owner !== 'blue') {
+          const d = Math.hypot(s.x - hq.x, s.y - hq.y);
+          if (d < bestD) { bestD = d; targetSec = s; }
+        }
+        if (targetSec) {
+          for (const u of idle.slice(0, Math.min(5, idle.length))) {
+            u.order = { type: 'attackMove', x: targetSec.x + (Math.random() - 0.5) * 70, y: targetSec.y + (Math.random() - 0.5) * 70 };
+          }
+        }
+      }
+      if (Math.random() < cfg.aiTrenchChance && ai.credits >= 160 && state.trenches.filter(t => t.faction === 'blue').length < 22) {
+        for (const sec of state.sectors.filter(s => s.owner === 'blue' && s.id !== 7)) {
+          if (!state.trenches.some(t => t.faction === 'blue' && Math.hypot(t.x - sec.x, t.y - sec.y) < 160)) {
+            const redHQ = state.buildings.find(b => b.faction === 'red' && b.type === 'hq') || { x: 255, y: 1245 };
+            const dir = Math.atan2(redHQ.y - sec.y, redHQ.x - sec.x);
+            const perp = dir + Math.PI / 2;
+            const cx = sec.x + Math.cos(dir) * 85, cy = sec.y + Math.sin(dir) * 85;
+            const pts = [];
+            for (let k = -1; k <= 1; k++) {
+              const px = cx + Math.cos(perp) * k * 42, py = cy + Math.sin(perp) * k * 42;
+              if (canBuildAt(state, 'blue', px, py, 16)) pts.push({ x: px, y: py });
+            }
+            if (pts.length >= 2) { ai.credits -= pts.length * 35; createTrenchChain(state, 'blue', pts, false); break; }
+          }
+        }
+      }
+    }
+
+    ai.waveTimer -= dt;
+    if (ai.waveTimer <= 0) {
+      ai.waveTimer = 24;
+      const combat = state.units.filter(u => u.faction === 'blue' && !UNIT_DEFS[u.type].isEngineer && !u.trenchId);
+      if (combat.length >= cfg.aiAttackSize) {
+        const redTargets = state.sectors.filter(s => s.owner === 'red');
+        const target = redTargets.length > 0 ? redTargets[Math.floor(Math.random() * redTargets.length)] : (state.buildings.find(b => b.faction === 'red' && b.type === 'hq') || { x: 255, y: 1245 });
+        for (const u of combat.slice(0, Math.max(cfg.aiAttackSize, Math.floor(combat.length * 0.65)))) {
+          u.order = { type: 'attackMove', x: target.x + (Math.random() - 0.5) * 90, y: target.y + (Math.random() - 0.5) * 90 };
+        }
+        pushEva(`⚠ 雷达警报：蓝军装甲集群正向【${target.name || '红军主阵地'}】发起进攻！`, 'warn');
+      }
+    }
+  }
+
+  function tryAIPlaceBuilding(type, cx, cy, maxR) {
+    const sz = BUILDING_DEFS[type].size;
+    for (let tries = 0; tries < 22; tries++) {
+      const a = Math.random() * Math.PI * 2, r = 75 + Math.random() * maxR;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (canBuildAt(state, 'blue', x, y, sz)) { addBuilding(state, 'blue', type, x, y); return true; }
+    }
+    return false;
+  }
+
+  function triggerEndGame(winner, subtitle) {
+    state.gameOver = true; state.winner = winner;
+    const modal = document.getElementById('end-modal');
+    const badge = document.getElementById('end-badge');
+    const title = document.getElementById('end-title');
+    document.getElementById('end-subtitle').textContent = subtitle;
+    if (winner === 'red') {
+      badge.className = 'inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-600 text-amber-200 text-2xl font-black shadow-lg';
+      badge.textContent = '★'; title.textContent = '战役大捷！天穹指挥官胜利'; SFX.capture(true);
+    } else {
+      badge.className = 'inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-neutral-700 text-white text-2xl font-black shadow-lg';
+      badge.textContent = '✕'; title.textContent = '前线失守 · 战役失败'; SFX.capture(false);
+    }
+    const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+    const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
+    document.getElementById('stat-time').textContent = `${mins}:${secs}`;
+    document.getElementById('stat-kills').textContent = state.stats.kills;
+    document.getElementById('stat-trenches').textContent = `${state.stats.trenchesDug} 节`;
+    document.getElementById('stat-territory').textContent = `${Math.round((state.sectors.filter(s => s.owner === 'red').length / state.sectors.length) * 100)}%`;
+    modal.classList.remove('hidden');
+  }
+
+  // ============================================================
+  // 10. HIGH-DETAIL REALISTIC RENDERER
+  // ============================================================
+  function screenToWorld(sx, sy) { return { x: sx / cam.zoom + cam.x, y: sy / cam.zoom + cam.y }; }
+  function clampCamera() {
+    const visW = viewW / cam.zoom, visH = viewH / cam.zoom;
+    cam.x = Math.max(-40, Math.min(Math.max(-40, WORLD_W - visW + 40), cam.x));
+    cam.y = Math.max(-40, Math.min(Math.max(-40, WORLD_H - visH + 40), cam.y));
+  }
+
+  function render() {
+    if (!state) return;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0d110d';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Camera Shake offset
+    const shX = cam.shake > 0.1 ? (Math.random() - 0.5) * cam.shake : 0;
+    const shY = cam.shake > 0.1 ? (Math.random() - 0.5) * cam.shake : 0;
+
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x + shX, -cam.y + shY);
+
+    // Visible world bounds for culling
+    const vLeft = Math.max(0, Math.floor(cam.x - 40));
+    const vTop = Math.max(0, Math.floor(cam.y - 40));
+    const vRight = Math.min(WORLD_W, Math.ceil(cam.x + viewW / cam.zoom + 40));
+    const vBottom = Math.min(WORLD_H, Math.ceil(cam.y + viewH / cam.zoom + 40));
+    const vW = vRight - vLeft, vH = vBottom - vTop;
+
+    // 1. Pre-baked Realistic Terrain + Persistent Combat Decals (Tracks, Craters, Wrecks)
+    if (vW > 0 && vH > 0) {
+      ctx.drawImage(terrainCanvas, vLeft, vTop, vW, vH, vLeft, vTop, vW, vH);
+      ctx.drawImage(decalCanvas, vLeft, vTop, vW, vH, vLeft, vTop, vW, vH);
+    }
+
+    // 2. Strategic Territory Borders & Radio Flag Masts
+    for (const sec of state.sectors) {
+      const fill = sec.owner === 'red' ? 'rgba(220, 38, 38, 0.11)'
+                 : sec.owner === 'blue' ? 'rgba(37, 99, 235, 0.11)'
+                 : 'rgba(220, 220, 210, 0.05)';
+      const stroke = sec.owner === 'red' ? 'rgba(239, 68, 68, 0.58)'
+                   : sec.owner === 'blue' ? 'rgba(59, 130, 246, 0.58)'
+                   : 'rgba(214, 211, 209, 0.32)';
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sec.x, sec.y, sec.r, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.setLineDash([14, 9]); ctx.stroke();
+      ctx.restore();
+
+      // Concrete radio mast pad & capture gauge
+      ctx.save();
+      ctx.fillStyle = 'rgba(24, 28, 26, 0.78)';
+      ctx.beginPath(); ctx.arc(sec.x, sec.y, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2.5; ctx.stroke();
+      if (Math.abs(sec.capture) > 1) {
+        ctx.beginPath();
+        ctx.arc(sec.x, sec.y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (Math.abs(sec.capture) / 100));
+        ctx.strokeStyle = sec.capture > 0 ? '#ef4444' : '#3b82f6';
+        ctx.lineWidth = 4; ctx.stroke();
+      }
+      // Flag shadow + flagpole + animated waving banner
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(sec.x, sec.y + 6); ctx.lineTo(sec.x + 16, sec.y + 18); ctx.stroke();
+      ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(sec.x, sec.y + 6); ctx.lineTo(sec.x, sec.y - 24); ctx.stroke();
+      const wave = Math.sin(state.time * 5.2 + sec.id) * 3.2;
+      ctx.fillStyle = sec.owner === 'red' ? '#dc2626' : sec.owner === 'blue' ? '#2563eb' : '#9ca3af';
+      ctx.beginPath();
+      ctx.moveTo(sec.x, sec.y - 24);
+      ctx.quadraticCurveTo(sec.x + 11, sec.y - 21 + wave, sec.x + 22, sec.y - 17 + wave);
+      ctx.lineTo(sec.x + 20, sec.y - 10 + wave * 0.6);
+      ctx.lineTo(sec.x, sec.y - 10);
+      ctx.closePath(); ctx.fill();
+
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillText(`${sec.name} (+$${sec.income}/s)`, sec.x + 1, sec.y + 42);
+      ctx.fillStyle = sec.owner === 'red' ? '#fca5a5' : sec.owner === 'blue' ? '#93c5fd' : '#e7e5e4';
+      ctx.fillText(`${sec.name} (+$${sec.income}/s)`, sec.x, sec.y + 41);
+      ctx.restore();
+    }
+
+    // 3. Spent Brass Casings
+    ctx.fillStyle = '#eab308';
+    for (const cs of state.casings) ctx.fillRect(cs.x, cs.y, 2, 1.2);
+
+    // 4. Realistic Barbed Wire Coils
+    for (const w of state.wires) {
+      ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.angle);
+      // Wooden stakes
+      ctx.fillStyle = '#5c4028';
+      ctx.fillRect(-13, -3, 3, 6); ctx.fillRect(0, -3, 3, 6); ctx.fillRect(11, -3, 3, 6);
+      // Coiled metallic razor wire
+      ctx.strokeStyle = 'rgba(15,15,15,0.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 2, 15, 5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = w.faction === 'red' ? '#cbd5e1' : '#93c5fd'; ctx.lineWidth = 1.2;
+      for (let rx = -12; rx <= 12; rx += 6) {
+        ctx.beginPath(); ctx.ellipse(rx, 0, 4.5, 5.5, 0.3, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 5. Realistic Excavated Trenches (Spoil Mounds + Timber Duckboards + Stitched Sandbags)
+    ctx.save();
+    for (const t of state.trenches) {
+      if (t.prevId) {
+        const prev = state.trenches.find(x => x.id === t.prevId);
+        if (prev && Math.hypot(prev.x - t.x, prev.y - t.y) < 72) {
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#533b27'; ctx.lineWidth = 31;
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+          ctx.strokeStyle = '#1f150d'; ctx.lineWidth = 15;
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+
+    for (const t of state.trenches) {
+      ctx.save();
+      ctx.translate(t.x, t.y); ctx.rotate(t.angle);
+      ctx.globalAlpha = 0.45 + 0.55 * t.progress;
+
+      // Excavated earth spoil mound with soft outer shading
+      ctx.fillStyle = '#4e3723';
+      ctx.beginPath(); ctx.roundRect(-23, -15, 46, 30, 8); ctx.fill();
+      ctx.fillStyle = '#684c32';
+      ctx.beginPath(); ctx.roundRect(-21, -13, 42, 26, 6); ctx.fill();
+
+      // Deep shadowed trench interior + wooden duckboards
+      ctx.fillStyle = '#1d130b';
+      ctx.fillRect(-19, -7.5, 38, 15);
+      ctx.fillStyle = '#5a3f28';
+      for (let dx = -16; dx <= 14; dx += 6) ctx.fillRect(dx, -6.5, 3.5, 13);
+
+      // Individual shaded burlap sandbags lining front & rear parapets
+      for (let bx = -17; bx <= 11; bx += 9) {
+        for (const by of [-12.5, 8.5]) {
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath(); ctx.roundRect(bx + 1, by + 1, 8, 4.5, 2); ctx.fill();
+          ctx.fillStyle = '#b79e72';
+          ctx.beginPath(); ctx.roundRect(bx, by, 8, 4.2, 2); ctx.fill();
+          ctx.fillStyle = '#d6c198';
+          ctx.fillRect(bx + 1, by + 0.6, 5.5, 1.3);
+        }
+      }
+
+      // Subtle faction pennant markers at trench end
+      ctx.fillStyle = t.faction === 'red' ? '#dc2626' : '#2563eb';
+      ctx.fillRect(-20, -9, 3, 18);
+
+      if (t.progress < 1) {
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-16, -20, 32, 4);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(-15.5, -19.5, 31 * t.progress, 3);
+      } else if (t.occupants.length > 0) {
+        ctx.fillStyle = '#4ade80';
+        for (let k = 0; k < t.occupants.length; k++) {
+          ctx.beginPath(); ctx.arc(-6 + k * 12, -17, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 6. 2.5D Realistic Military Buildings
+    for (const b of state.buildings) drawBuilding(b);
+
+    // 7. Heavy Ore Harvesters
+    for (const h of state.harvesters) drawHarvester(h);
+
+    // 8. Detailed Articulated Infantry & Armored Vehicles
+    for (const u of state.units) drawUnit(u);
+
+    // 9. Swaying Forest Canopies (drawn slightly over terrain for rich depth)
+    for (const tr of state.trees) {
+      if (tr.x < vLeft - 30 || tr.x > vRight + 30 || tr.y < vTop - 30 || tr.y > vBottom + 30) continue;
+      const swayX = Math.sin(state.time * 1.4 + tr.phase) * 1.4;
+      const swayY = Math.cos(state.time * 1.1 + tr.phase) * 0.9;
+      const tx = tr.x + swayX, ty = tr.y + swayY, r = tr.r;
+      // Dark pine/oak under-layer
+      ctx.fillStyle = tr.shade > 0.5 ? '#1e321a' : '#25391e';
+      ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill();
+      // Mid foliage lobes
+      ctx.fillStyle = tr.shade > 0.5 ? '#2c4724' : '#355029';
+      ctx.beginPath();
+      ctx.arc(tx - r * 0.28, ty - r * 0.22, r * 0.65, 0, Math.PI * 2);
+      ctx.arc(tx + r * 0.24, ty - r * 0.14, r * 0.56, 0, Math.PI * 2);
+      ctx.arc(tx, ty + r * 0.22, r * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+      // Sunlit upper-left crown highlight
+      ctx.fillStyle = tr.shade > 0.5 ? '#466835' : '#53743b';
+      ctx.beginPath(); ctx.arc(tx - r * 0.28, ty - r * 0.28, r * 0.42, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 10. Projectiles (Tracer rounds, Smoke-tailed Missiles, AP Shells, V3 Ballistic Rockets)
+    for (const p of state.projectiles) {
+      if (p.weapon === 'bullet') {
+        const grad = ctx.createLinearGradient(p.x, p.y, p.x - p.vx * 0.035, p.y - p.vy * 0.035);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, '#fde047');
+        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.strokeStyle = grad; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();
+      } else if (p.weapon === 'missile') {
+        const a = Math.atan2(p.vy, p.vx);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+        ctx.fillStyle = '#e5e7eb'; ctx.fillRect(-5, -1.6, 10, 3.2);
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(-6, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (p.weapon === 'shell') {
+        const a = Math.atan2(p.vy, p.vx);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+        ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.ellipse(-5, 0, 5, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (p.weapon === 'v3') {
+        // High-altitude ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+        const py = p.y - (p.alt || 0);
+        const a = Math.atan2(p.ty - p.sy, p.tx - p.sx);
+        ctx.save(); ctx.translate(p.x, py); ctx.rotate(a);
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(-13, -3.8, 26, 7.6);
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath(); ctx.moveTo(13, -3.8); ctx.lineTo(22, 0); ctx.lineTo(13, 3.8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#475569'; ctx.fillRect(-14, -6, 6, 12);
+        // Afterburner flame
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.ellipse(-17, 0, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 11. Smoke Particles (Normal Blend)
+    for (const pt of state.particles) {
+      if (pt.kind !== 'smoke') continue;
+      const alpha = Math.max(0, pt.life / pt.maxLife) * 0.62;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 12. ADDITIVE LIGHTING, FIREBALLS, SPARKS, TESLA ARCS & SHOCKWAVES!
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Dynamic Radial Light Blooms
+    for (const lt of state.lights) {
+      const a = Math.max(0, lt.life / lt.maxLife);
+      const grad = ctx.createRadialGradient(lt.x, lt.y, 2, lt.x, lt.y, lt.r);
+      grad.addColorStop(0, lt.color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = a * 0.85;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(lt.x, lt.y, lt.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Additive Fireballs & Hot Sparks
+    for (const pt of state.particles) {
+      if (pt.kind === 'smoke') continue;
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      if (pt.kind === 'spark') {
+        ctx.strokeStyle = pt.color; ctx.lineWidth = pt.r;
+        ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(pt.x - pt.vx * 0.04, pt.y - pt.vy * 0.04); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Multi-branching High-Voltage Tesla Lightning Arcs
+    for (const bm of state.beams) {
+      const a = Math.max(0, bm.life / bm.maxLife);
+      const drawArc = (width, color, jitter) => {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1);
+        const steps = 8;
+        for (let s = 1; s < steps; s++) {
+          const f = s / steps;
+          ctx.lineTo(bm.x1 + (bm.x2 - bm.x1) * f + (Math.random() - 0.5) * jitter, bm.y1 + (bm.y2 - bm.y1) * f + (Math.random() - 0.5) * jitter);
+        }
+        ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+      };
+      drawArc(7, 'rgba(56, 189, 248, 0.55)', 24);
+      drawArc(2.8, '#e0f2fe', 16);
+      drawArc(1.3, '#ffffff', 10);
+    }
+
+    // Expanding Supersonic Shockwave Rings
+    for (const sw of state.shockwaves) {
+      const a = Math.max(0, sw.life / sw.maxLife);
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 1.5 + a * 4;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 13. Parachutes & Realistic Swept-Wing MiG Jets
+    for (const ch of state.parachutes) {
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath(); ctx.ellipse(ch.x + ch.alt * 0.12, ch.y + ch.alt * 0.12, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+      const sw = Math.sin(ch.sway) * 4;
+      const py = ch.y - ch.alt;
+      ctx.strokeStyle = 'rgba(240,240,240,0.65)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ch.x + sw - 12, py - 10); ctx.lineTo(ch.x, py + 5); ctx.lineTo(ch.x + sw + 12, py - 10); ctx.stroke();
+      ctx.fillStyle = '#e7e5e4'; ctx.beginPath(); ctx.arc(ch.x + sw, py - 10, 13, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(ch.x + sw, py - 10, 13, Math.PI + 0.9, -0.9); ctx.fill();
+      ctx.fillStyle = '#4d5b3c'; ctx.beginPath(); ctx.arc(ch.x, py + 5, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (const pl of state.planes) {
+      ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle);
+      // High-altitude ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath(); ctx.moveTo(34, 48); ctx.lineTo(-10, 22); ctx.lineTo(-22, 34); ctx.lineTo(-16, 48); ctx.lineTo(-22, 62); ctx.lineTo(-10, 74); ctx.closePath(); ctx.fill();
+      // Afterburner twin flames
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath(); ctx.ellipse(-24, -4, 9 + Math.random() * 5, 2.5, 0, 0, Math.PI * 2); ctx.ellipse(-24, 4, 9 + Math.random() * 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Swept-wing MiG fuselage
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(4, -7); ctx.lineTo(-12, -26); ctx.lineTo(-20, -24); ctx.lineTo(-14, -7); ctx.lineTo(-22, -13); ctx.lineTo(-24, -4); ctx.lineTo(-20, 0); ctx.lineTo(-24, 4); ctx.lineTo(-22, 13); ctx.lineTo(-14, 7); ctx.lineTo(-20, 24); ctx.lineTo(-12, 26); ctx.lineTo(4, 7); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2; ctx.stroke();
+      // Red star wing roundels + glass canopy
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(-9, -15, 2.8, 0, Math.PI * 2); ctx.arc(-9, 15, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.ellipse(12, 0, 7, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 14. Move Markers & Floating Callouts
+    for (const m of state.moveMarkers) {
+      const p = 1 - m.life / 0.55;
+      ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.globalAlpha = 1 - p;
+      ctx.beginPath(); ctx.arc(m.x, m.y, 5 + p * 22, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const ft of state.floatTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // 15. Soft High-Altitude Cloud Shadows
+    for (const c of state.clouds) {
+      const cg = ctx.createRadialGradient(c.x, c.y, c.w * 0.1, c.x, c.y, c.w * 0.52);
+      cg.addColorStop(0, 'rgba(0, 8, 12, 0.11)');
+      cg.addColorStop(1, 'rgba(0, 8, 12, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w * 0.52, c.h * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 16. Tool Previews
+    drawToolPreviews();
+
+    ctx.restore();
+
+    // 17. Subtle Atmospheric Vignette + Selection Marquee (Screen Space)
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vig = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, Math.min(viewW, viewH) * 0.36, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.28)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    if (pointer.down && pointer.dragging && pointer.button === 0 && toolMode === 'select') {
+      const rx = Math.min(pointer.startScreenX, pointer.screenX);
+      const ry = Math.min(pointer.startScreenY, pointer.screenY);
+      const rw = Math.abs(pointer.screenX - pointer.startScreenX);
+      const rh = Math.abs(pointer.screenY - pointer.startScreenY);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.14)';
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.5;
+      ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
+    }
+    ctx.restore();
+
+    renderMinimap();
+  }
+
+  // ---- REALISTIC 2.5D BUILDING RENDERER ----
+  function drawBuilding(b) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.scale(b.buildAnim, b.buildAnim);
+    drawBuildingShape(ctx, b, false);
+
+    // Label & HP Bar
+    const def = BUILDING_DEFS[b.type];
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillText(def.name, 1, b.size + 14);
+    ctx.fillStyle = '#f5f5f4'; ctx.fillText(def.name, 0, b.size + 13);
+
+    if (b.hp < b.maxHp) {
+      const ratio = b.hp / b.maxHp;
+      ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(-b.size, -b.size - 11, b.size * 2, 5);
+      ctx.fillStyle = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
+      ctx.fillRect(-b.size + 1, -b.size - 10, (b.size * 2 - 2) * ratio, 3);
+    }
+    ctx.restore();
+  }
+
+  function drawBuildingShape(c, b, isThumb) {
+    const sz = b.size;
+    const isRed = b.faction === 'red';
+    const fac = isRed ? '#b91c1c' : '#1d4ed8';
+    const facBright = isRed ? '#ef4444' : '#3b82f6';
+
+    // Cast directional shadow
+    if (!isThumb) {
+      c.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      c.beginPath(); c.roundRect(-sz + 7, -sz + 9, sz * 2, sz * 2, 4); c.fill();
+    }
+
+    // Concrete foundation slab with beveled border
+    c.fillStyle = '#52524e';
+    c.fillRect(-sz, -sz, sz * 2, sz * 2);
+    // 2.5D extruded dark wall faces on bottom & right
+    c.fillStyle = '#292927';
+    c.fillRect(-sz, sz - 6, sz * 2, 6);
+    c.fillRect(sz - 6, -sz, 6, sz * 2);
+    c.strokeStyle = '#363633'; c.lineWidth = 1.5;
+    c.strokeRect(-sz, -sz, sz * 2, sz * 2);
+
+    if (b.type === 'hq') {
+      // Heavy Armored Construction Yard + Crane Arm
+      const grad = c.createLinearGradient(-sz, -sz, sz, sz);
+      grad.addColorStop(0, '#6e716a'); grad.addColorStop(1, '#3f423d');
+      c.fillStyle = grad; c.fillRect(-sz + 6, -sz + 6, sz * 2 - 14, sz * 2 - 14);
+      // Faction command roof dome
+      c.fillStyle = fac; c.fillRect(-20, -22, 40, 26);
+      c.fillStyle = '#fef08a'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('★', 0, -9);
+      // Yellow hazard apron & industrial crane boom
+      c.fillStyle = '#ca8a04'; c.fillRect(-24, 10, 48, 12);
+      c.fillStyle = '#18181b';
+      for (let hx = -20; hx <= 18; hx += 8) c.fillRect(hx, 10, 4, 12);
+      c.strokeStyle = '#eab308'; c.lineWidth = 3.5;
+      c.beginPath(); c.moveTo(-26, 22); c.lineTo(14, -26); c.stroke();
+    } else if (b.type === 'power') {
+      // Twin Reactor Cooling Towers
+      c.fillStyle = '#3b3d3a'; c.fillRect(-sz + 5, -sz + 5, sz * 2 - 12, sz * 2 - 12);
+      for (const ox of [-10, 9]) {
+        c.fillStyle = '#78716c'; c.beginPath(); c.arc(ox, -1, 10.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1c1917'; c.beginPath(); c.arc(ox, -1, 6.2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#facc15'; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(ox, -1, 8.2, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = fac; c.fillRect(-sz + 6, sz - 14, sz * 2 - 14, 6);
+    } else if (b.type === 'refinery') {
+      // Ore Silos + Conveyor Ramp
+      c.fillStyle = '#44403c'; c.fillRect(-sz + 4, -sz + 4, sz * 2 - 10, sz * 2 - 10);
+      c.fillStyle = '#78716c'; c.fillRect(-sz + 8, -sz + 8, 22, sz * 2 - 20);
+      // Glowing gold ore vat
+      c.fillStyle = '#b45309'; c.fillRect(2, -16, 22, 30);
+      c.fillStyle = '#fbbf24'; c.fillRect(5, -12, 16, 22);
+      c.fillStyle = fac; c.fillRect(-sz + 8, -sz + 8, 22, 8);
+    } else if (b.type === 'barracks') {
+      // Reinforced Bunkers + Camo Steel Roof + Training Yard
+      c.fillStyle = '#5c5951'; c.fillRect(-sz + 5, -sz + 5, sz * 2 - 12, sz * 2 - 12);
+      c.fillStyle = '#42473c'; c.fillRect(-sz + 7, -sz + 7, sz * 2 - 16, 22);
+      c.fillStyle = fac; c.fillRect(-sz + 7, -sz + 7, sz * 2 - 16, 7);
+      // Skylight vents
+      c.fillStyle = '#27272a';
+      for (let vx = -14; vx <= 12; vx += 9) c.fillRect(vx, -8, 5, 8);
+      c.fillStyle = '#d6d3d1'; c.fillRect(-10, 12, 20, 8);
+    } else if (b.type === 'factory') {
+      // Heavy Steel Assembly Hangar + Striped Exit Ramp
+      c.fillStyle = '#3f423e'; c.fillRect(-sz + 4, -sz + 4, sz * 2 - 10, sz * 2 - 10);
+      // Corrugated hangar roof ribs
+      c.fillStyle = '#525750'; c.fillRect(-sz + 6, -sz + 6, sz * 2 - 14, 34);
+      c.strokeStyle = '#2b2e2a'; c.lineWidth = 2;
+      for (let rx = -sz + 12; rx < sz - 10; rx += 8) { c.beginPath(); c.moveTo(rx, -sz + 6); c.lineTo(rx, -sz + 40); c.stroke(); }
+      c.fillStyle = fac; c.fillRect(-sz + 6, -sz + 6, sz * 2 - 14, 8);
+      // Striped armored bay exit
+      c.fillStyle = '#eab308'; c.fillRect(-20, 11, 40, 16);
+      c.fillStyle = '#18181b';
+      for (let sx = -16; sx <= 16; sx += 8) c.fillRect(sx, 11, 4, 16);
+    } else if (b.type === 'radar') {
+      // Rotating Parabolic Dish on Concrete Octagon
+      c.fillStyle = '#3f3f46'; c.beginPath(); c.arc(0, 0, sz - 3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = fac; c.fillRect(-sz + 6, sz - 13, sz * 2 - 14, 6);
+      c.save();
+      c.rotate(isThumb ? -0.6 : state.time * 2.1);
+      c.fillStyle = '#cbd5e1';
+      c.beginPath(); c.arc(0, 0, sz - 9, -1.0, 1.0); c.lineTo(-4, 0); c.closePath(); c.fill();
+      c.strokeStyle = '#38bdf8'; c.lineWidth = 2.2;
+      c.beginPath(); c.arc(0, 0, sz - 9, -0.95, 0.95); c.stroke();
+      c.beginPath(); c.moveTo(-2, 0); c.lineTo(sz - 7, 0); c.stroke();
+      c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(sz - 7, 0, 2.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+    } else if (b.type === 'tesla_coil') {
+      const powered = isThumb || hasPower(state, b.faction);
+      c.fillStyle = '#27272a'; c.beginPath(); c.arc(0, 0, sz - 1, 0, Math.PI * 2); c.fill();
+      // Layered copper inductor rings
+      c.strokeStyle = '#b45309'; c.lineWidth = 2.6;
+      c.beginPath(); c.arc(0, 0, sz - 6, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = powered ? '#38bdf8' : '#71717a'; c.lineWidth = 2.2;
+      c.beginPath(); c.arc(0, 0, sz - 11, 0, Math.PI * 2); c.stroke();
+      // Glowing discharge sphere
+      const pulse = powered ? Math.sin((state ? state.time : 0) * 9) * 1.4 : 0;
+      c.fillStyle = powered ? '#e0f2fe' : '#52525b';
+      c.beginPath(); c.arc(0, 0, 6.2 + pulse, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = facBright; c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, sz - 1, 0, Math.PI * 2); c.stroke();
+    } else if (b.type === 'pillbox') {
+      // Ring of stacked sandbags + dark concrete slit bunker
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        c.fillStyle = k % 2 === 0 ? '#b79e72' : '#a4895d';
+        c.beginPath(); c.ellipse(Math.cos(a) * (sz - 4), Math.sin(a) * (sz - 4), 5.5, 3.8, a + Math.PI / 2, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = '#44403c'; c.beginPath(); c.arc(0, 0, sz * 0.62, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#1c1917'; c.beginPath(); c.arc(0, 0, sz * 0.34, 0, Math.PI * 2); c.fill();
+      c.fillStyle = facBright; c.beginPath(); c.arc(0, 0, 3.8, 0, Math.PI * 2); c.fill();
+    }
+
+    // Blinking red/blue aviation warning beacon
+    if (!isThumb && Math.sin(state.time * 4 + b.id) > 0.35) {
+      c.fillStyle = facBright;
+      c.beginPath(); c.arc(sz - 9, -sz + 9, 2.2, 0, Math.PI * 2); c.fill();
+    }
+  }
+
+  // ---- REALISTIC HARVESTER RENDERER ----
+  function drawHarvester(h) {
+    ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.angle);
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-15, -8, 32, 22);
+    // Tracks
+    ctx.fillStyle = '#18181b'; ctx.fillRect(-15, -12, 30, 5); ctx.fillRect(-15, 7, 30, 5);
+    // Armored body
+    ctx.fillStyle = h.faction === 'red' ? '#7f1d1d' : '#1e3a8a';
+    ctx.fillRect(-14, -9, 28, 18);
+    // Ore Dump Hopper visually filling with gold
+    ctx.fillStyle = '#27272a'; ctx.fillRect(-12, -6, 16, 12);
+    const fill = Math.min(1, h.cargo / 120);
+    if (fill > 0.05) {
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(-11, -5, 14 * fill, 10);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-10, -4, 6 * fill, 3);
+    }
+    // Front mechanical scoop blades
+    ctx.fillStyle = '#a1a1aa'; ctx.fillRect(13, -9, 5, 18);
+    ctx.fillStyle = '#eab308'; ctx.fillRect(15, -8, 2, 16);
+    ctx.restore();
+  }
+
+  // ---- ULTRA-DETAILED ARTICULATED UNIT RENDERER ----
+  function drawUnit(u) {
+    ctx.save();
+    ctx.translate(u.x, u.y);
+
+    if (u.selected) {
+      const r = u.radius + 5;
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.8;
+      // Classic RTS corner brackets
+      for (let k = 0; k < 4; k++) {
+        const a = k * (Math.PI / 2) + Math.PI / 4;
+        ctx.beginPath(); ctx.arc(0, 0, r, a - 0.35, a + 0.35); ctx.stroke();
+      }
+    }
+
+    if (u.ironTimer > 0) {
+      ctx.strokeStyle = '#e879f9'; ctx.fillStyle = 'rgba(192, 38, 211, 0.28)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, u.radius + 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    drawUnitShape(ctx, u, false);
+
+    if (u.trenchId) {
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🛡', 0, -u.radius - 9);
+    }
+    if (u.vet > 0) {
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('★'.repeat(u.vet), 0, u.radius + 11);
+    }
+    if (u.hp < u.maxHp || u.selected) {
+      const bw = u.radius * 2 + 4, ratio = u.hp / u.maxHp;
+      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(-bw / 2, -u.radius - 9, bw, 4);
+      ctx.fillStyle = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
+      ctx.fillRect(-bw / 2 + 0.5, -u.radius - 8.5, (bw - 1) * ratio, 3);
+    }
+    ctx.restore();
+  }
+
+  function drawUnitShape(c, u, isThumb) {
+    const def = UNIT_DEFS[u.type];
+    const isRed = u.faction === 'red';
+    // Realistic military olive-steel & Soviet khaki / Allied slate-blue palettes with clear faction trims
+    const hullMain = u.ironTimer > 0 ? '#4c1d95' : (isRed ? '#555d47' : '#4a5869');
+    const hullDark = u.ironTimer > 0 ? '#2e1065' : (isRed ? '#383e2f' : '#2e3844');
+    const facTrim  = isRed ? '#dc2626' : '#2563eb';
+
+    if (def.isVehicle) {
+      c.save();
+      c.rotate(u.angle);
+      const w = u.radius * 1.18, h = u.radius * 0.84;
+
+      // Ground cast shadow
+      if (!isThumb) {
+        c.fillStyle = 'rgba(0,0,0,0.46)';
+        c.beginPath(); c.roundRect(-w + 4, -h + 5, w * 2, h * 2, 3); c.fill();
+      }
+
+      // Armored Treads with cleats
+      c.fillStyle = '#18181b';
+      c.fillRect(-w, -h - 2.5, w * 2, 5.5);
+      c.fillRect(-w, h - 3, w * 2, 5.5);
+      c.fillStyle = '#3f3f46';
+      for (let tx = -w + 2; tx < w - 2; tx += 5) {
+        c.fillRect(tx, -h - 2, 2.2, 4.5);
+        c.fillRect(tx, h - 2.5, 2.2, 4.5);
+      }
+
+      // Sloped Metallic Armor Hull
+      const hGrad = c.createLinearGradient(-w, -h, w, h);
+      hGrad.addColorStop(0, hullMain); hGrad.addColorStop(1, hullDark);
+      c.fillStyle = hGrad;
+      c.beginPath(); c.roundRect(-w + 2, -h + 2, (w - 2) * 2, (h - 2) * 2, 3); c.fill();
+      c.strokeStyle = '#1f231c'; c.lineWidth = 1.4; c.stroke();
+
+      // Rear Engine Cooling Louvers & Faction Identification Stripes
+      c.fillStyle = '#262626';
+      c.fillRect(-w + 4, -h + 5, 7, (h - 5) * 2);
+      c.fillStyle = facTrim;
+      c.fillRect(w - 9, -h + 3, 5, (h - 3) * 2);
+
+      // Apocalypse extra heavy reactive side armor plates
+      if (u.type === 'apocalypse') {
+        c.fillStyle = '#3f3f46';
+        c.fillRect(-w + 3, -h - 3.5, w * 1.4, 2.5);
+        c.fillRect(-w + 3, h + 1, w * 1.4, 2.5);
+        c.fillStyle = facTrim;
+        c.fillRect(-w + 5, -h + 3, 10, 4);
+        c.fillRect(-w + 5, h - 7, 10, 4);
+      }
+
+      // V3 Launch Rail + Massive Ballistic Rocket
+      if (u.type === 'v3') {
+        c.fillStyle = '#27272a'; c.fillRect(-w + 2, -6, w * 1.5, 12);
+        c.fillStyle = '#38bdf8'; c.fillRect(w - 9, -5.5, 4.5, 11); // cab windshield
+        if (u.reloadVis > 0.25) {
+          c.save(); c.globalAlpha = Math.min(1, u.reloadVis);
+          c.fillStyle = '#e5e7eb'; c.fillRect(-w + 2, -4, w * 1.55, 8);
+          c.fillStyle = facTrim;
+          c.beginPath(); c.moveTo(w - 5, -4); c.lineTo(w + 7, 0); c.lineTo(w - 5, 4); c.closePath(); c.fill();
+          c.restore();
+        }
+      }
+      c.restore();
+
+      // Independent Rotating Armored Turret
+      if (u.type !== 'v3') {
+        c.save();
+        c.rotate(u.turretAngle);
+        const kick = u.recoil * 4.5;
+
+        // Rifled Gun Barrel(s) + Muzzle Brake
+        c.fillStyle = '#27272a';
+        if (def.twinBarrel) {
+          c.fillRect(2 - kick, -6.5, u.radius * 1.32, 3.8);
+          c.fillRect(2 - kick, 2.7, u.radius * 1.32, 3.8);
+          c.fillStyle = '#52525b';
+          c.fillRect(u.radius * 1.25 - kick, -7.2, 4, 5.2);
+          c.fillRect(u.radius * 1.25 - kick, 2.0, 4, 5.2);
+        } else {
+          c.fillRect(2 - kick, -2.5, u.radius * 1.32, 5);
+          c.fillStyle = '#52525b';
+          c.fillRect(u.radius * 1.22 - kick, -3.5, 4, 7);
+        }
+
+        // Turret Housing with metallic bevel + commander cupola hatch
+        c.fillStyle = hullMain;
+        c.beginPath(); c.roundRect(-u.radius * 0.56, -u.radius * 0.48, u.radius * 1.05, u.radius * 0.96, 5); c.fill();
+        c.strokeStyle = '#18181b'; c.lineWidth = 1.3; c.stroke();
+        // Faction turret stripe
+        c.fillStyle = facTrim;
+        c.fillRect(-u.radius * 0.5, -u.radius * 0.36, 4.5, u.radius * 0.72);
+        // Commander Hatch
+        c.fillStyle = hullDark;
+        c.beginPath(); c.arc(-2, -2, u.radius * 0.22, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#a1a1aa'; c.lineWidth = 0.8; c.stroke();
+
+        // Active Muzzle Flash Cone on Barrel Tip
+        if (u.muzzleFlash > 0) {
+          c.fillStyle = '#fef08a';
+          const tip = u.radius * 1.34;
+          c.beginPath(); c.moveTo(tip, -4); c.lineTo(tip + 14, 0); c.lineTo(tip, 4); c.closePath(); c.fill();
+        }
+        c.restore();
+      }
+    } else {
+      // REALISTIC TOP-DOWN INFANTRY SOLDIER
+      const step = u.trenchId ? 0 : Math.sin(u.walkPhase) * 2.6;
+      const facing = u.turretAngle;
+
+      // Ground shadow
+      if (!isThumb) {
+        c.fillStyle = 'rgba(0,0,0,0.45)';
+        c.beginPath(); c.ellipse(2.5, 3.5, 7.5, 5.2, 0, 0, Math.PI * 2); c.fill();
+      }
+
+      c.save();
+      c.rotate(facing);
+
+      // Animated stepping combat boots
+      if (!u.trenchId) {
+        c.fillStyle = '#1c1917';
+        c.fillRect(step - 2, -5.5, 4.5, 3);
+        c.fillRect(-step - 2, 2.5, 4.5, 3);
+      }
+
+      // Backpack / Role Equipment on soldier's back
+      if (u.type === 'tesla_trooper') {
+        c.fillStyle = '#334155'; c.fillRect(-8, -5, 5, 10);
+        c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(-6, -3, 2, 0, Math.PI * 2); c.arc(-6, 3, 2, 0, Math.PI * 2); c.fill();
+      } else if (u.type === 'engineer') {
+        c.fillStyle = '#ca8a04'; c.fillRect(-7.5, -4.5, 4.5, 9);
+      } else if (u.type === 'rocket') {
+        c.fillStyle = '#3f6212'; c.fillRect(-7.5, -4, 4.5, 8);
+      } else {
+        c.fillStyle = '#57534e'; c.fillRect(-7, -4, 4, 8);
+      }
+
+      // Broad Military Shoulders & Tactical Vest
+      c.fillStyle = u.ironTimer > 0 ? '#6b21a8' : (isRed ? '#6b5e43' : '#3b4e63');
+      c.beginPath(); c.ellipse(0, 0, 5.2, 7.4, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#1c1917'; c.lineWidth = 1.1; c.stroke();
+      // Faction shoulder armlets
+      c.fillStyle = facTrim;
+      c.fillRect(-1.5, -7.2, 3, 2.5);
+      c.fillRect(-1.5, 4.7, 3, 2.5);
+
+      // Weapon held forward
+      if (u.type === 'rocket') {
+        c.fillStyle = '#365314'; c.fillRect(-4, 3, 17, 3.4);
+        c.fillStyle = '#991b1b'; c.fillRect(12, 2.6, 3.5, 4.2);
+      } else if (u.type === 'tesla_trooper') {
+        c.fillStyle = '#475569'; c.fillRect(1, 2.5, 11, 3.2);
+        c.fillStyle = '#7dd3fc'; c.fillRect(10, 2.2, 4, 3.8);
+      } else {
+        // Wood-stock Rifle + Steel Barrel
+        c.fillStyle = '#78350f'; c.fillRect(0, 2.8, 6, 2.2);
+        c.fillStyle = '#27272a'; c.fillRect(5, 3.1, 9, 1.7);
+      }
+
+      // Muzzle Flash Cone
+      if (u.muzzleFlash > 0) {
+        c.fillStyle = '#fef08a';
+        c.beginPath(); c.moveTo(14, 2.5); c.lineTo(22, 4); c.lineTo(14, 5.5); c.closePath(); c.fill();
+      }
+
+      // Steel Combat Helmet with specular highlight
+      c.fillStyle = u.type === 'engineer' ? '#eab308' : (u.type === 'tesla_trooper' ? '#475569' : (isRed ? '#4d573e' : '#3d526b'));
+      c.beginPath(); c.arc(0.5, 0, 4.6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#18181b'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.32)';
+      c.beginPath(); c.arc(-0.8, -1.2, 1.7, 0, Math.PI * 2); c.fill();
+
+      c.restore();
+    }
+  }
+
+  function drawToolPreviews() {
+    const wx = pointer.worldX, wy = pointer.worldY;
+    if (toolMode === 'place_building' && placingBuildingType) {
+      const def = BUILDING_DEFS[placingBuildingType];
+      const ok = canBuildAt(state, 'red', wx, wy, def.size) && state.factions.red.credits >= def.cost;
+      ctx.save();
+      ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.32)';
+      ctx.strokeStyle = ok ? '#4ade80' : '#f87171'; ctx.lineWidth = 2;
+      ctx.fillRect(wx - def.size, wy - def.size, def.size * 2, def.size * 2);
+      ctx.strokeRect(wx - def.size, wy - def.size, def.size * 2, def.size * 2);
+      if (def.range) { ctx.beginPath(); ctx.arc(wx, wy, def.range, 0, Math.PI * 2); ctx.setLineDash([6, 6]); ctx.stroke(); }
+      ctx.restore();
+    } else if (toolMode === 'trench' || toolMode === 'wire') {
+      const unitCost = toolMode === 'trench' ? 35 : 20;
+      const pts = pointer.trenchPath;
+      if (pts.length > 0) {
+        ctx.save();
+        for (const p of pts) {
+          ctx.fillStyle = p.valid ? 'rgba(245, 158, 11, 0.42)' : 'rgba(239, 68, 68, 0.42)';
+          ctx.strokeStyle = p.valid ? '#fbbf24' : '#f87171'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(p.x, p.y, toolMode === 'trench' ? 16 : 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        const vc = pts.filter(p => p.valid).length, last = pts[pts.length - 1];
+        ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a'; ctx.fillText(`${vc} 节 · $${vc * unitCost}`, last.x, last.y - 24);
+        ctx.restore();
+      } else {
+        const ok = canBuildAt(state, 'red', wx, wy, 14, true);
+        ctx.save(); ctx.strokeStyle = ok ? '#fbbf24' : '#f87171'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(wx, wy, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+    } else if (toolMode.startsWith('power_')) {
+      const rad = toolMode === 'power_iron' ? 140 : toolMode === 'power_airstrike' ? 100 : 58;
+      const col = toolMode === 'power_iron' ? '#d946ef' : toolMode === 'power_airstrike' ? '#f59e0b' : '#4ade80';
+      ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col + '25'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(wx, wy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  function renderMinimap() {
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    const sx = mw / WORLD_W, sy = mh / WORLD_H;
+
+    // Draw scaled real terrain as radar backdrop!
+    miniCtx.drawImage(terrainCanvas, 0, 0, mw, mh);
+    miniCtx.fillStyle = 'rgba(5, 16, 10, 0.42)';
+    miniCtx.fillRect(0, 0, mw, mh);
+
+    for (const sec of state.sectors) {
+      miniCtx.fillStyle = sec.owner === 'red' ? 'rgba(239, 68, 68, 0.34)'
+                        : sec.owner === 'blue' ? 'rgba(59, 130, 246, 0.34)'
+                        : 'rgba(214, 211, 209, 0.16)';
+      miniCtx.beginPath(); miniCtx.arc(sec.x * sx, sec.y * sy, sec.r * sx, 0, Math.PI * 2); miniCtx.fill();
+    }
+    for (const t of state.trenches) {
+      miniCtx.fillStyle = t.faction === 'red' ? '#fb923c' : '#60a5fa';
+      miniCtx.fillRect(t.x * sx - 1.5, t.y * sy - 1.5, 3, 3);
+    }
+    for (const b of state.buildings) {
+      miniCtx.fillStyle = b.faction === 'red' ? '#ef4444' : '#3b82f6';
+      miniCtx.fillRect(b.x * sx - 3, b.y * sy - 3, 6, 6);
+    }
+    for (const u of state.units) {
+      miniCtx.fillStyle = u.faction === 'red' ? '#fca5a5' : '#93c5fd';
+      miniCtx.fillRect(u.x * sx - 1.5, u.y * sy - 1.5, 3, 3);
+    }
+
+    // Animated Radar Scan Line
+    const scanY = ((state.time * 42) % mh);
+    miniCtx.fillStyle = 'rgba(52, 211, 153, 0.18)';
+    miniCtx.fillRect(0, scanY, mw, 2);
+
+    // Camera Viewport Box
+    miniCtx.strokeStyle = '#ffffff'; miniCtx.lineWidth = 1.5;
+    miniCtx.strokeRect(cam.x * sx, cam.y * sy, (viewW / cam.zoom) * sx, (viewH / cam.zoom) * sy);
+  }
+
+  // ============================================================
+  // 11. HUD UPDATE & CONTROLS
+  // ============================================================
+  let hudAccum = 0;
+  function updateHUD(dt) {
+    hudAccum += dt;
+    if (hudAccum < 0.12) return;
+    hudAccum = 0;
+    if (!state) return;
+
+    const red = state.factions.red;
+    document.getElementById('hud-credits').textContent = Math.floor(red.credits);
+    document.getElementById('hud-income').textContent = `(+${red.income}/s)`;
+    document.getElementById('hud-power').textContent = `${red.powerGen}/${red.powerUse}`;
+    document.getElementById('hud-power-box').classList.toggle('low-power-alert', red.powerGen < red.powerUse);
+
+    const redUnits = state.units.filter(u => u.faction === 'red');
+    document.getElementById('hud-units').textContent = redUnits.length;
+    document.getElementById('hud-trenches').textContent = state.trenches.filter(t => t.faction === 'red').length;
+
+    const totalSec = state.sectors.length;
+    const redSec = state.sectors.filter(s => s.owner === 'red').length;
+    const blueSec = state.sectors.filter(s => s.owner === 'blue').length;
+    const rPct = Math.round((redSec / totalSec) * 100), bPct = Math.round((blueSec / totalSec) * 100);
+    document.getElementById('hud-red-pct').textContent = `${rPct}%`;
+    document.getElementById('hud-blue-pct').textContent = `${bPct}%`;
+    document.getElementById('bar-red').style.width = `${rPct}%`;
+    document.getElementById('bar-blue').style.width = `${bPct}%`;
+    document.getElementById('bar-neutral').style.width = `${Math.max(0, 100 - rPct - bPct)}%`;
+
+    const domLabel = document.getElementById('hud-domination-label');
+    if (state.dominationHolder) {
+      domLabel.innerHTML = `<span class="text-amber-400 font-bold">${state.dominationHolder === 'red' ? '红军胜势' : '蓝军压制'} ${Math.ceil(state.dominationTimer)}s</span>`;
+    } else {
+      domLabel.innerHTML = `战区 <span id="hud-sectors">${redSec}/${totalSec}</span>`;
+    }
+
+    const sel = redUnits.filter(u => u.selected);
+    const selPanel = document.getElementById('selection-panel');
+    if (sel.length > 0) {
+      selPanel.classList.remove('hidden');
+      const inf = sel.filter(u => UNIT_DEFS[u.type].isInfantry).length;
+      const veh = sel.length - inf;
+      document.getElementById('sel-summary').textContent = `已选 ${sel.length} 单位` + (inf && veh ? ` (${inf}步/${veh}装)` : inf ? ' (步兵)' : ' (装甲)');
+    } else selPanel.classList.add('hidden');
+
+    const qBar = document.getElementById('queue-bar');
+    if (red.unitQueue.length > 0) {
+      const job = red.unitQueue[0];
+      qBar.classList.remove('hidden');
+      document.getElementById('queue-label').textContent = `生产中：${UNIT_DEFS[job.type].name}` + (red.unitQueue.length > 1 ? ` (+${red.unitQueue.length - 1})` : '');
+      document.getElementById('queue-pct').textContent = `${Math.min(99, Math.floor((job.progress / job.total) * 100))}%`;
+    } else qBar.classList.add('hidden');
+
+    for (const k of ['para', 'airstrike', 'iron']) {
+      const p = state.powers[k];
+      document.getElementById('cd-' + k).style.transform = `scaleX(${p.cd / p.maxCd})`;
+      document.getElementById('txt-' + k).textContent = p.cd > 0 ? `${Math.ceil(p.cd)}s` : '就绪';
+    }
+    document.getElementById('hud-zoom').textContent = `${Math.round(cam.zoom * 100)}%`;
+
+    if (activeTab === 'units') {
+      const activeJob = red.unitQueue[0];
+      document.querySelectorAll('#sidebar-grid [data-prog]').forEach(el => {
+        if (activeJob && el.dataset.prog === activeJob.type) {
+          el.style.width = `${Math.min(100, (activeJob.progress / activeJob.total) * 100)}%`;
+        } else {
+          el.style.width = '0%';
+        }
+      });
+    }
+  }
+
+  function issueCommandAt(wx, wy, forceAttack = false) {
+    const sel = state.units.filter(u => u.faction === 'red' && u.selected);
+    if (sel.length === 0) return;
+
+    let enemyTarget = null;
+    for (const u of state.units) if (u.faction === 'blue' && Math.hypot(u.x - wx, u.y - wy) < u.radius + 14) { enemyTarget = u; break; }
+    if (!enemyTarget) for (const b of state.buildings) if (b.faction === 'blue' && Math.hypot(b.x - wx, b.y - wy) < b.size + 10) { enemyTarget = b; break; }
+    if (enemyTarget) {
+      for (const u of sel) u.order = { type: 'attack', targetId: enemyTarget.id };
+      state.moveMarkers.push({ x: enemyTarget.x, y: enemyTarget.y, color: '#ef4444', life: 0.55 });
+      SFX.ui(480, 0.05); return;
+    }
+
+    const nearTrenches = state.trenches
+      .filter(t => t.faction === 'red' && t.progress >= 1 && Math.hypot(t.x - wx, t.y - wy) < 85)
+      .sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy));
+
+    let assignedTrench = false;
+    if (nearTrenches.length > 0 && Math.hypot(nearTrenches[0].x - wx, nearTrenches[0].y - wy) < 32 && !forceAttack) {
+      const slotMap = new Map(nearTrenches.map(t => [t.id, 2 - t.occupants.length]));
+      for (const u of sel) {
+        if (UNIT_DEFS[u.type].isInfantry) {
+          const open = nearTrenches.find(t => (slotMap.get(t.id) || 0) > 0);
+          if (open) { u.order = { type: 'trench', trenchId: open.id }; slotMap.set(open.id, slotMap.get(open.id) - 1); assignedTrench = true; continue; }
+        }
+        u.order = { type: 'move', x: wx + (Math.random() - 0.5) * 45, y: wy + (Math.random() - 0.5) * 45 };
+      }
+      if (assignedTrench) { state.moveMarkers.push({ x: nearTrenches[0].x, y: nearTrenches[0].y, color: '#fbbf24', life: 0.55 }); SFX.ui(620, 0.06); return; }
+    }
+
+    const cols = Math.ceil(Math.sqrt(sel.length));
+    sel.forEach((u, idx) => {
+      const r = Math.floor(idx / cols) - Math.floor(sel.length / cols / 2);
+      const c = (idx % cols) - (cols - 1) / 2;
+      u.order = {
+        type: forceAttack ? 'attackMove' : 'move',
+        x: Math.max(40, Math.min(WORLD_W - 40, wx + c * 30)),
+        y: Math.max(40, Math.min(WORLD_H - 40, wy + r * 30))
+      };
+    });
+    state.moveMarkers.push({ x: wx, y: wy, color: forceAttack ? '#f87171' : '#4ade80', life: 0.55 });
+    SFX.ui(540, 0.045);
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    SFX.init();
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const w = screenToWorld(sx, sy);
+    pointer.screenX = sx; pointer.screenY = sy; pointer.worldX = w.x; pointer.worldY = w.y;
+    pointer.startScreenX = sx; pointer.startScreenY = sy; pointer.startWorldX = w.x; pointer.startWorldY = w.y;
+    pointer.down = true; pointer.button = e.button; pointer.dragging = false;
+
+    if (e.button === 2) {
+      if (toolMode !== 'select') { setToolMode('select'); renderSidebarCards(); pointer.down = false; return; }
+      pointer.panning = false; return;
+    }
+    if (e.button === 1) { pointer.panning = true; return; }
+
+    if (toolMode === 'place_building' && placingBuildingType) {
+      const def = BUILDING_DEFS[placingBuildingType];
+      if (state.factions.red.credits < def.cost) { pushEva('军费不足，无法部署！', 'warn'); return; }
+      if (!canBuildAt(state, 'red', w.x, w.y, def.size)) { pushEva('只能在己方领土或已有建筑附近空地部署！', 'warn'); SFX.ui(210, 0.09); return; }
+      state.factions.red.credits -= def.cost;
+      const b = addBuilding(state, 'red', placingBuildingType, w.x, w.y);
+      b.buildAnim = 0.2; recalcEconomy(state); SFX.dig(w.x, w.y);
+      pushEva(`已部署【${def.name}】！`, 'good');
+      setToolMode('select'); renderSidebarCards(); pointer.down = false; return;
+    }
+    if (toolMode.startsWith('power_')) { executePowerAt(toolMode.replace('power_', ''), w.x, w.y); pointer.down = false; return; }
+    if (toolMode === 'attack') { issueCommandAt(w.x, w.y, true); setToolMode('select'); pointer.down = false; return; }
+    if (toolMode === 'trench' || toolMode === 'wire') {
+      pointer.trenchPath = [{ x: w.x, y: w.y, valid: canBuildAt(state, 'red', w.x, w.y, 14, true) }];
+      return;
+    }
+  });
+
+  window.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const dx = sx - pointer.screenX, dy = sy - pointer.screenY;
+    pointer.screenX = sx; pointer.screenY = sy;
+    const w = screenToWorld(sx, sy); pointer.worldX = w.x; pointer.worldY = w.y;
+    if (!pointer.down) return;
+    const totalDist = Math.hypot(sx - pointer.startScreenX, sy - pointer.startScreenY);
+    if (totalDist > 7) pointer.dragging = true;
+    if (pointer.button === 1 || (pointer.button === 2 && totalDist > 10)) {
+      pointer.panning = true; cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; clampCamera(); return;
+    }
+    if (pointer.button === 0 && (toolMode === 'trench' || toolMode === 'wire')) {
+      const spacing = toolMode === 'trench' ? 40 : 28;
+      const last = pointer.trenchPath[pointer.trenchPath.length - 1];
+      if (!last || Math.hypot(w.x - last.x, w.y - last.y) >= spacing) {
+        if (pointer.trenchPath.length < 24) pointer.trenchPath.push({ x: w.x, y: w.y, valid: canBuildAt(state, 'red', w.x, w.y, 14, true) });
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!pointer.down) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+
+    if (pointer.button === 2) {
+      if (!pointer.panning) issueCommandAt(w.x, w.y, false);
+    } else if (pointer.button === 0) {
+      if (toolMode === 'trench' || toolMode === 'wire') {
+        const unitCost = toolMode === 'trench' ? 35 : 20;
+        const validPts = pointer.trenchPath.filter(p => p.valid);
+        if (validPts.length > 0) {
+          const count = Math.min(validPts.length, Math.floor(state.factions.red.credits / unitCost));
+          if (count <= 0) pushEva('军费不足，无法挖掘战壕！', 'warn');
+          else {
+            const pts = validPts.slice(0, count);
+            state.factions.red.credits -= count * unitCost;
+            if (toolMode === 'trench') { createTrenchChain(state, 'red', pts, false); pushEva(`已构筑 ${count} 节战壕！步兵靠近将自动进驻掩体`, 'good'); }
+            else {
+              for (let i = 0; i < pts.length; i++) {
+                const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+                state.wires.push({ id: uid(), faction: 'red', x: pts[i].x, y: pts[i].y, angle: Math.atan2(next.y - prev.y, next.x - prev.x), hp: 180 });
+              }
+              pushEva(`已铺设 ${count} 段铁丝网阻绝带！`, 'good');
+            }
+            SFX.dig(pts[0].x, pts[0].y);
+          }
+        } else pushEva('战壕需挖在己方领土内，或派【战壕工兵】前往前线就地开挖！', 'warn');
+        pointer.trenchPath = [];
+      } else if (toolMode === 'select') {
+        if (pointer.dragging) {
+          const minX = Math.min(pointer.startWorldX, w.x), maxX = Math.max(pointer.startWorldX, w.x);
+          const minY = Math.min(pointer.startWorldY, w.y), maxY = Math.max(pointer.startWorldY, w.y);
+          for (const u of state.units) u.selected = u.faction === 'red' && u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY;
+        } else {
+          let clicked = null;
+          for (const u of state.units) if (u.faction === 'red' && Math.hypot(u.x - w.x, u.y - w.y) <= u.radius + 10) { clicked = u; break; }
+          if (clicked) {
+            const now = performance.now();
+            if (pointer.lastClickedId === clicked.id && now - pointer.lastClickTime < 360) {
+              for (const u of state.units) if (u.faction === 'red' && u.type === clicked.type) u.selected = true;
+            } else { for (const u of state.units) u.selected = (u.id === clicked.id); }
+            pointer.lastClickedId = clicked.id; pointer.lastClickTime = now;
+          } else {
+            const hasSel = state.units.some(u => u.faction === 'red' && u.selected);
+            if (e.pointerType === 'touch' && hasSel) issueCommandAt(w.x, w.y, false);
+            else for (const u of state.units) u.selected = false;
+          }
+        }
+      }
+    }
+    pointer.down = false; pointer.dragging = false; pointer.panning = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const before = screenToWorld(sx, sy);
+    cam.zoom = Math.max(0.58, Math.min(1.5, cam.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+    cam.x = before.x - sx / cam.zoom; cam.y = before.y - sy / cam.zoom;
+    clampCamera();
+  }, { passive: false });
+
+  function panFromMinimap(e) {
+    const rect = miniCanvas.getBoundingClientRect();
+    cam.x = ((e.clientX - rect.left) / rect.width) * WORLD_W - (viewW / cam.zoom) / 2;
+    cam.y = ((e.clientY - rect.top) / rect.height) * WORLD_H - (viewH / cam.zoom) / 2;
+    clampCamera();
+  }
+  miniCanvas.addEventListener('pointerdown', e => { miniDragging = true; panFromMinimap(e); });
+  window.addEventListener('pointermove', e => { if (miniDragging) panFromMinimap(e); });
+  window.addEventListener('pointerup', () => { miniDragging = false; });
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (!gameStarted || !state || state.gameOver) return;
+    if (e.code === 'Escape') { setToolMode('select'); renderSidebarCards(); }
+    else if (e.code === 'KeyT') { setToolMode(toolMode === 'trench' ? 'select' : 'trench'); renderSidebarCards(); }
+    else if (e.code === 'KeyQ') { setToolMode(toolMode === 'attack' ? 'select' : 'attack'); }
+    else if (e.code === 'KeyG') selectAllCombatUnits();
+    else if (e.code === 'KeyX') stopSelectedUnits();
+    else if (e.code === 'KeyH') centerOnBase();
+    else if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  function selectAllCombatUnits() {
+    let count = 0;
+    for (const u of state.units) {
+      if (u.faction === 'red' && !UNIT_DEFS[u.type].isEngineer) { u.selected = true; count++; }
+      else u.selected = false;
+    }
+    if (count > 0) pushEva(`已集结全部 ${count} 个战斗单位！`);
+  }
+  function stopSelectedUnits() { for (const u of state.units) if (u.faction === 'red' && u.selected) u.order = null; }
+  function centerOnBase() {
+    const hq = state.buildings.find(b => b.faction === 'red' && b.type === 'hq') || { x: 300, y: 1200 };
+    cam.x = hq.x - (viewW / cam.zoom) * 0.35; cam.y = hq.y - (viewH / cam.zoom) * 0.65;
+    clampCamera();
+  }
+  function togglePause() {
+    paused = !paused;
+    const btn = document.getElementById('btn-pause');
+    btn.textContent = paused ? '继续' : '暂停';
+    btn.classList.toggle('ra-btn-active', paused);
+  }
+
+  // UI bindings
+  document.querySelectorAll('.sidebar-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.sidebar-tab').forEach(b => {
+        const on = b.dataset.tab === activeTab;
+        b.classList.toggle('border-red-600', on); b.classList.toggle('text-red-500', on);
+        b.classList.toggle('bg-[var(--background)]/50', on);
+        b.classList.toggle('border-transparent', !on); b.classList.toggle('text-[var(--muted-foreground)]', !on);
+      });
+      renderSidebarCards();
+    });
+  });
+
+  document.getElementById('mode-select').addEventListener('click', () => setToolMode('select'));
+  document.getElementById('mode-attack').addEventListener('click', () => setToolMode('attack'));
+  document.getElementById('mode-trench').addEventListener('click', () => setToolMode(toolMode === 'trench' ? 'select' : 'trench'));
+  document.getElementById('btn-select-all').addEventListener('click', selectAllCombatUnits);
+  document.getElementById('btn-home').addEventListener('click', centerOnBase);
+  document.getElementById('btn-cancel-tool').addEventListener('click', () => { setToolMode('select'); renderSidebarCards(); });
+  document.getElementById('btn-zoom-in').addEventListener('click', () => { cam.zoom = Math.min(1.5, cam.zoom * 1.15); clampCamera(); });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => { cam.zoom = Math.max(0.58, cam.zoom * 0.87); clampCamera(); });
+  document.getElementById('btn-sel-stop').addEventListener('click', stopSelectedUnits);
+  document.getElementById('btn-sel-trench').addEventListener('click', () => {
+    const selInf = state.units.filter(u => u.faction === 'red' && u.selected && UNIT_DEFS[u.type].isInfantry);
+    let sent = 0;
+    for (const u of selInf) {
+      let best = null, bestD = Infinity;
+      for (const tr of state.trenches) if (tr.faction === 'red' && tr.progress >= 1 && tr.occupants.length < 2) {
+        const d = Math.hypot(tr.x - u.x, tr.y - u.y); if (d < bestD) { bestD = d; best = tr; }
+      }
+      if (best) { u.order = { type: 'trench', trenchId: best.id }; sent++; }
+    }
+    if (sent > 0) pushEva(`已命令 ${sent} 名步兵抢占最近战壕！`);
+    else pushEva('没有空余己方战壕，按 T 在战场拖拽挖掘新防线！', 'warn');
+  });
+
+  document.getElementById('power-para').addEventListener('click', () => activatePower('para'));
+  document.getElementById('power-airstrike').addEventListener('click', () => activatePower('airstrike'));
+  document.getElementById('power-iron').addEventListener('click', () => activatePower('iron'));
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+  document.getElementById('btn-speed').addEventListener('click', () => {
+    gameSpeed = gameSpeed === 1.0 ? 1.5 : gameSpeed === 1.5 ? 2.0 : 1.0;
+    document.getElementById('btn-speed').textContent = `${gameSpeed.toFixed(1)}x`;
+  });
+  document.getElementById('btn-mute').addEventListener('click', () => {
+    SFX.muted = !SFX.muted;
+    document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊';
+  });
+  document.getElementById('btn-help').addEventListener('click', () => { paused = true; document.getElementById('briefing-modal').classList.remove('hidden'); });
+  document.getElementById('btn-sidebar-toggle').addEventListener('click', () => { document.getElementById('command-sidebar').classList.toggle('translate-x-full'); });
+
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.diff;
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        const on = b.dataset.diff === difficulty;
+        b.className = on
+          ? 'diff-btn px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white font-semibold cursor-pointer'
+          : 'diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+      });
+    });
+  });
+
+  function startNewGame() {
+    SFX.init();
+    state = createInitialState();
+    gameStarted = true; paused = false;
+    document.getElementById('btn-pause').textContent = '暂停';
+    document.getElementById('btn-pause').classList.remove('ra-btn-active');
+    document.getElementById('briefing-modal').classList.add('hidden');
+    document.getElementById('end-modal').classList.add('hidden');
+    setToolMode('select'); centerOnBase(); renderSidebarCards();
+    pushEva(`天穹指挥官，战区卫星已锁定！当前难度：${DIFFICULTIES[difficulty].label}。抢占中央金矿并构筑战壕！`, 'good');
+  }
+
+  document.getElementById('btn-start-game').addEventListener('click', () => {
+    if (!gameStarted) startNewGame();
+    else { paused = false; document.getElementById('briefing-modal').classList.add('hidden'); }
+  });
+  document.getElementById('btn-restart').addEventListener('click', startNewGame);
+
+  function resize() {
+    const parent = canvas.parentElement;
+    viewW = parent.clientWidth; viewH = parent.clientHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+    clampCamera();
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('themechange', () => { if (state) render(); });
+
+  // Main Loop
+  let lastTs = performance.now();
+  function loop(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    const panSpd = (550 / cam.zoom) * rawDt;
+    if (keys['KeyW'] || keys['ArrowUp'])    cam.y -= panSpd;
+    if (keys['KeyS'] || keys['ArrowDown'])  cam.y += panSpd;
+    if (keys['KeyA'] || keys['ArrowLeft'])  cam.x -= panSpd;
+    if (keys['KeyD'] || keys['ArrowRight']) cam.x += panSpd;
+    clampCamera();
+
+    if (state) {
+      if (gameStarted && !paused && !state.gameOver) step(rawDt * gameSpeed);
+      render();
+      updateHUD(rawDt);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  state = createInitialState();
+  resize();
+  centerOnBase();
+  renderSidebarCards();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

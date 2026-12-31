@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>红色前线：冬日战壕 v4 — Defilade 立体沙盘 RTS</title>
-  <meta name="description" content="红色前线：冬日战壕 v4 — Defilade 标准 45° 冬日 2.5D 微缩沙盘红警 RTS：雪地泥泞战壕、可破坏木屋与松林、立体菜花尘烟爆炸、医疗兵红担架抢救伤员与 AI 观战模式。" />
-  <meta property="og:title" content="红色前线：冬日战壕 v4 — Defilade 2.5D Tactical RTS" />
+  <title>红色前线：冬日战壕 v5 — 写实冬日立体沙盘 RTS</title>
+  <meta name="description" content="红色前线：冬日战壕 v5 — 写实建筑与多树种冬林 2.5D 微缩沙盘红警 RTS：大幅降低难度、支持一键本地存盘/读档与退出、写实木屋砖房苏式公寓与 6 种积雪云杉冬桦树。" />
+  <meta property="og:title" content="红色前线：冬日战壕 v5 — 写实冬日立体沙盘 RTS" />
   <meta property="og:image" content="./cover.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -72,8 +72,8 @@
 
       <div class="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-mono tabular-nums" title="军费储备与每秒收入">
         <span class="text-amber-500 font-bold">$</span>
-        <span id="hud-credits" class="font-bold">1650</span>
-        <span id="hud-income" class="text-[var(--muted-foreground)] hidden sm:inline">(+24/s)</span>
+        <span id="hud-credits" class="font-bold">2400</span>
+        <span id="hud-income" class="text-[var(--muted-foreground)] hidden sm:inline">(+32/s)</span>
       </div>
 
       <div id="hud-power-box" class="flex items-center gap-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-mono tabular-nums" title="电力供应/消耗">
@@ -118,9 +118,11 @@
     <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <a href="https://nic90007.github.io/" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-sky-400 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition hidden sm:inline-flex items-center gap-1" title="返回读书与游戏小站">← 小站</a>
       <button id="btn-ai-watch" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-sky-400 transition cursor-pointer" title="开启后红军由 AI 自动接管作战，可随时缩放观战「电子斗蛐蛐」">👁 观战</button>
+      <button id="btn-save" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-emerald-400 transition cursor-pointer" title="立即保存当前战局到本地存档 (Ctrl+S)">💾 存盘</button>
       <button id="btn-speed" class="px-2 py-1 rounded text-xs font-mono bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="游戏流速">1.0x</button>
       <button id="btn-pause" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="暂停/继续 (Space)">暂停</button>
       <button id="btn-mute" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="战术音效开关">🔊</button>
+      <button id="btn-exit" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-red-500 text-red-400 transition cursor-pointer" title="保存并退出至主菜单">🚪 退出</button>
       <button id="btn-help" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition hidden sm:inline-block cursor-pointer" title="指南">指南</button>
       <button id="btn-sidebar-toggle" class="md:hidden px-2 py-1 rounded text-xs bg-red-600 text-white font-semibold cursor-pointer">指挥台</button>
     </div>
@@ -326,47 +328,77 @@
           <div class="flex items-center gap-2.5">
             <span class="w-9 h-9 rounded-lg bg-gradient-to-b from-red-500 to-red-800 border border-red-400/60 flex items-center justify-center font-black text-amber-200 text-lg shadow">★</span>
             <div>
-              <h1 class="text-base sm:text-lg font-black tracking-wide">红色前线：冬日战壕 v4</h1>
-              <p class="text-xs text-sky-200/90">Defilade 标准 45° 冬日立体沙盘 · 智能掩体与医疗救援 · 菜花尘烟炮火</p>
+              <h1 class="text-base sm:text-lg font-black tracking-wide">红色前线：冬日战壕 v5</h1>
+              <p class="text-xs text-sky-200/90">写实建筑与多树种冬林 · 舒缓亲民难度 · 一键存盘读档与退出</p>
             </div>
           </div>
-          <span class="px-2 py-0.5 rounded text-xs font-mono bg-sky-500/25 border border-sky-400/50 text-sky-200">2.5D WINTER</span>
+          <span class="px-2 py-0.5 rounded text-xs font-mono bg-sky-500/25 border border-sky-400/50 text-sky-200">v5 REALISM</span>
         </div>
       </div>
 
       <div class="p-5 overflow-y-auto tactical-scroll space-y-3.5 text-xs sm:text-sm">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-            <div class="font-bold text-sky-400 mb-1 text-xs">❄ 2.5D 冬日微缩沙盘</div>
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">45° 斜俯视雪地村庄、雪覆松林长阴影、黑泥战壕青色轮廓、可炸塌木屋与立体菜花尘烟爆炸柱。</p>
+            <div class="font-bold text-sky-400 mb-1 text-xs">🏛 写实建筑与冬日林木</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">重绘木屋/砖房/苏式二层楼、冷却塔发电厂、拱顶战车厂与 6 种写实积雪云杉/冬桦树，长影层次分明。</p>
           </div>
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-            <div class="font-bold text-red-500 mb-1 text-xs">✚ 智能掩体与担架医疗</div>
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">士兵自动躲进战壕、沙袋与<strong>炸断的松树干后</strong>射击；医疗兵自动抬红担架冲上前线抢救伤员！还可点右上角<strong>👁 观战</strong>看 AI 自主对打。</p>
+            <div class="font-bold text-emerald-400 mb-1 text-xs">💾 舒缓难度 + 存盘退出</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">大幅调低敌军强度、开局 $2400 与更强友军血量；随时点顶部<strong>💾 存盘</strong>（或 Ctrl+S）与<strong>🚪 退出</strong>，下次一键续战。</p>
           </div>
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-            <div class="font-bold text-amber-500 mb-1 text-xs">🔥 20项上瘾机制全实装</div>
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">三选一协同、油火风电连锁、连杀押注落袋 <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">C</kbd>、完美弹反 <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">E</kbd> 与 1 秒重开。</p>
+            <div class="font-bold text-amber-500 mb-1 text-xs">🔥 担架医疗 + 20项爽感机制</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">医疗兵自动抬红担架抢救伤员，支持三选一协同、油火电连锁、连杀落袋 <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">C</kbd> 与宽容弹反 <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">E</kbd>。</p>
           </div>
         </div>
 
         <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1 text-[var(--muted-foreground)]">
           <div class="font-bold text-[var(--foreground)] mb-1">⌨ 高空指挥快捷键</div>
           <div>• <strong class="text-[var(--foreground)]">左键框选 / 双击同兵种</strong> · <strong class="text-[var(--foreground)]">右键移动/集火/进壕</strong> · <strong class="text-[var(--foreground)]">WASD / 右键拖拽 / 雷达</strong> 移镜头 · <strong class="text-[var(--foreground)]">滚轮</strong> 拉近特写</div>
-          <div>• <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">T</kbd> 挖战壕 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Q</kbd> 攻击移动 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">C</kbd> 赏金落袋 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">E</kbd> 完美弹反 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">G</kbd> 全军 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Space</kbd> 暂停</div>
+          <div>• <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">T</kbd> 挖战壕 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Q</kbd> 攻击移动 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">C</kbd> 赏金落袋 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">E</kbd> 完美弹反 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Ctrl+S</kbd> 存盘 · <kbd class="px-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono">Space</kbd> 暂停</div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-[var(--muted-foreground)] font-semibold">AI 强度：</span>
-            <button data-diff="easy" class="diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">新兵</button>
-            <button data-diff="normal" class="diff-btn px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white font-semibold cursor-pointer">老兵</button>
-            <button data-diff="hard" class="diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">硬核</button>
+        <div class="flex flex-col gap-2.5 pt-1">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[var(--muted-foreground)] font-semibold">难度：</span>
+              <button data-diff="easy" class="diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">轻松新兵</button>
+              <button data-diff="normal" class="diff-btn px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white font-semibold cursor-pointer">标准老兵</button>
+              <button data-diff="hard" class="diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">硬核</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-load-save" class="hidden px-3.5 py-2.5 rounded-lg bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 text-white font-bold text-xs sm:text-sm shadow border border-emerald-400/50 transition cursor-pointer">
+                📂 继续上次存档
+              </button>
+              <button id="btn-start-game" class="px-5 py-2.5 rounded-lg bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-bold text-sm shadow-lg shadow-red-600/35 border border-red-400/50 transition cursor-pointer">
+                ★ 开启新战役
+              </button>
+            </div>
           </div>
-          <button id="btn-start-game" class="px-5 py-2.5 rounded-lg bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-bold text-sm shadow-lg shadow-red-600/35 border border-red-400/50 transition cursor-pointer">
-            ★ 进入冬日战区 · 开启指挥
-          </button>
+          <div id="save-meta-hint" class="hidden text-xs text-emerald-400 font-mono text-right"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXIT CONFIRMATION MODAL -->
+  <div id="exit-modal" class="hidden fixed inset-0 z-50 bg-black/78 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-5 space-y-4 text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-800 border border-white/15 text-xl">🚪</div>
+      <div>
+        <h3 class="text-base font-black">退出当前战局？</h3>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">你可以先保存当前阵地、兵力与战壕进度，下次一键继续。</p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button id="btn-exit-save" class="w-full py-2.5 rounded-lg bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+          💾 保存进度并退出至主菜单
+        </button>
+        <button id="btn-exit-nosave" class="w-full py-2 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-500/40 text-red-200 font-semibold text-xs transition cursor-pointer">
+          直接退出（不保存）
+        </button>
+        <button id="btn-exit-cancel" class="w-full py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-sky-400 text-xs font-semibold transition cursor-pointer">
+          ↩ 返回继续作战
+        </button>
       </div>
     </div>
   </div>
@@ -410,9 +442,14 @@
           <div id="stat-doctrines" class="text-sm font-bold mt-0.5 text-emerald-500">0 / 0</div>
         </div>
       </div>
-      <button id="btn-restart" class="w-full py-2.5 rounded-lg bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-black text-sm shadow-lg transition cursor-pointer">
-        ⚡ 1 秒立刻重开 (R)
-      </button>
+      <div class="flex flex-col gap-2">
+        <button id="btn-restart" class="w-full py-2.5 rounded-lg bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-black text-sm shadow-lg transition cursor-pointer">
+          ⚡ 1 秒立刻重开 (R)
+        </button>
+        <button id="btn-end-menu" class="w-full py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-sky-400 text-xs font-semibold transition cursor-pointer">
+          🚪 返回主菜单
+        </button>
+      </div>
     </div>
   </div>
 
@@ -425,13 +462,15 @@
   // ============================================================
   const WORLD_W = 2400;
   const WORLD_H = 1500;
-  const ISO_Y = 0.78; // 45-degree oblique miniature diorama foreshortening!
-  const BEST_KEY = 'red_front_best_progress_v4';
+  const ISO_Y = 0.78;
+  const BEST_KEY = 'red_front_best_progress_v5';
+  const SAVE_KEY = 'red_front_save_v5';
 
+  // Lowered, much more enjoyable difficulty curve across all 3 tiers!
   const DIFFICULTIES = {
-    easy:   { aiIncomeMult: 0.74, aiBuildInterval: 4.4, aiAttackSize: 5,  aiTrenchChance: 0.42, label: '新兵' },
-    normal: { aiIncomeMult: 1.0,  aiBuildInterval: 2.9, aiAttackSize: 7,  aiTrenchChance: 0.72, label: '老兵' },
-    hard:   { aiIncomeMult: 1.38, aiBuildInterval: 2.0, aiAttackSize: 10, aiTrenchChance: 0.90, label: '硬核' }
+    easy:   { aiIncomeMult: 0.44, aiBuildInterval: 7.4, aiAttackSize: 3, aiUnitCap: 15, aiTrenchChance: 0.22, strikeInterval: 68, strikeDmg: 75,  label: '轻松新兵' },
+    normal: { aiIncomeMult: 0.66, aiBuildInterval: 5.2, aiAttackSize: 5, aiUnitCap: 22, aiTrenchChance: 0.48, strikeInterval: 52, strikeDmg: 100, label: '标准老兵' },
+    hard:   { aiIncomeMult: 1.02, aiBuildInterval: 3.1, aiAttackSize: 8, aiUnitCap: 32, aiTrenchChance: 0.80, strikeInterval: 36, strikeDmg: 140, label: '硬核指挥' }
   };
 
   const DOCTRINES = [
@@ -865,20 +904,23 @@
       g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, cr * 1.4, 0, Math.PI * 2); g.fill();
     }
 
-    // 9. Dense Tall Conifer/Pine Forest Placement (rendered in true upright 2.5D!)
+    // 9. Realistic Mixed Winter Forest (Snow-Laden Norway Spruces + Frost-Dusted Bare Birch/Oak Trees!)
     cachedTrees = [];
-    for (let i = 0; i < 175; i++) {
+    for (let i = 0; i < 185; i++) {
       const tx = 35 + rand() * (WORLD_W - 70), ty = 35 + rand() * (WORLD_H - 70);
       let blocked = isInRock(s, tx, ty, 14);
       if (!blocked) for (const sec of s.sectors) if (Math.hypot(sec.x - tx, sec.y - ty) < sec.r * 0.72) { blocked = true; break; }
       if (!blocked) for (const o of s.oreFields) if (Math.hypot(o.x - tx, o.y - ty) < o.r + 36) { blocked = true; break; }
-      if (!blocked) for (const vh of s.villageHouses) if (Math.hypot(vh.x - tx, vh.y - ty) < 75) { blocked = true; break; }
+      if (!blocked) for (const vh of s.villageHouses) if (Math.hypot(vh.x - tx, vh.y - ty) < 82) { blocked = true; break; }
       if (!blocked && Math.abs(ty - 750) < 58 && tx > 480 && tx < 1920) blocked = true;
       if (blocked) continue;
+      // 72% lush snow-laden spruces (variants 0-3), 28% bare frost-dusted winter birch/oak (variants 4-5)
+      const variant = rand() < 0.72 ? Math.floor(rand() * 4) : (4 + Math.floor(rand() * 2));
       cachedTrees.push({
         id: 50000 + i, x: tx, y: ty,
-        h: 26 + rand() * 24, r: 10 + rand() * 8,
-        snowAmt: 0.55 + rand() * 0.4, phase: rand() * 6.28,
+        h: 34 + rand() * 26, r: 14 + rand() * 9,
+        variant, scale: 0.74 + rand() * 0.56,
+        flip: rand() < 0.5 ? -1 : 1, phase: rand() * 6.28,
         fallen: false, fallAngle: 0
       });
     }
@@ -890,8 +932,122 @@
     for (let y = 200; y < WORLD_H; y += 200) { g.moveTo(0, y); g.lineTo(WORLD_W, y); }
     g.stroke();
 
+    bakeTreeSprites();
     terrainBaked = true;
     decalCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+  }
+
+  // ---- HIGH-DETAIL PRE-BAKED BOTANICAL WINTER TREE SPRITES (4 SPRUCES + 2 BARE DECIDUOUS) ----
+  const treeSprites = [];
+  function bakeTreeSprites() {
+    if (treeSprites.length > 0) return;
+    for (let v = 0; v < 6; v++) {
+      const cv = document.createElement('canvas');
+      cv.width = 140; cv.height = 170;
+      const c = cv.getContext('2d');
+      const r = seededRand(9900 + v * 137);
+      const cx = 70, baseY = 152;
+
+      if (v < 4) {
+        // PHOTOREALISTIC NORWAY SPRUCE / WINTER PINE (Organic drooping needle clusters + heavy snow pillows!)
+        // 1. Furrowed bark trunk + root flare + snow drift around base
+        const trGrad = c.createLinearGradient(cx - 5, baseY - 30, cx + 5, baseY);
+        trGrad.addColorStop(0, '#5a4332'); trGrad.addColorStop(0.6, '#3b2a1e'); trGrad.addColorStop(1, '#231811');
+        c.fillStyle = trGrad;
+        c.beginPath(); c.moveTo(cx - 5.5, baseY); c.lineTo(cx - 2.5, baseY - 45); c.lineTo(cx + 2.5, baseY - 45); c.lineTo(cx + 6, baseY); c.closePath(); c.fill();
+        // Snow mound hugging trunk base
+        c.fillStyle = 'rgba(235, 241, 248, 0.85)';
+        c.beginPath(); c.ellipse(cx - 2, baseY + 1, 14, 5, 0, 0, Math.PI * 2); c.fill();
+
+        // 2. Layered organic drooping evergreen boughs from bottom to crown (13 dense tiers)
+        const tiers = 13;
+        for (let t = 0; t < tiers; t++) {
+          const f = t / (tiers - 1); // 0 = bottom wide, 1 = sharp crown
+          const y = baseY - 16 - f * 116;
+          const maxSpan = (1 - Math.pow(f, 0.88)) * 42 + 6;
+          const boughs = Math.max(4, Math.floor(9 - f * 5));
+
+          // Deep underside shadow foliage (ambient occlusion)
+          for (let b = 0; b < boughs; b++) {
+            const side = (b / (boughs - 1)) * 2 - 1; // -1..1
+            const bx = cx + side * maxSpan * (0.7 + r() * 0.35);
+            const droop = Math.abs(side) * (10 - f * 6) + r() * 4;
+            const by = y + droop;
+            const radX = (7 + (1 - f) * 7) * (0.8 + r() * 0.35);
+            const radY = (4.5 + (1 - f) * 4) * (0.8 + r() * 0.35);
+
+            // Dark pine shadow clump
+            c.fillStyle = '#132016';
+            c.beginPath(); c.ellipse(bx + 2, by + 3.5, radX, radY, side * 0.35, 0, Math.PI * 2); c.fill();
+            // Mid spruce bough needles (jagged organic tufts)
+            c.fillStyle = side < 0.25 ? '#243a29' : '#1b2d20';
+            c.beginPath();
+            for (let k = 0; k < 10; k++) {
+              const a = (k / 10) * Math.PI * 2;
+              const jag = 0.72 + (k % 2 === 0 ? 0.34 : 0) + r() * 0.16;
+              const px = bx + Math.cos(a) * radX * jag;
+              const py = by + Math.sin(a) * radY * jag;
+              if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+            }
+            c.closePath(); c.fill();
+            // Sunlit sage-green needle tips on upper-left
+            if (side < 0.35) {
+              c.fillStyle = '#36523c';
+              c.beginPath(); c.ellipse(bx - 2, by - 1.5, radX * 0.65, radY * 0.55, side * 0.3, 0, Math.PI * 2); c.fill();
+            }
+            // Realistic clumpy snow pillow resting on top of drooping bough!
+            const snowProb = side < 0.2 ? 0.92 : 0.62;
+            if (r() < snowProb) {
+              // Cool blue-grey underside of snow clump
+              c.fillStyle = '#b4c5d6';
+              c.beginPath(); c.ellipse(bx - 0.5, by - 1.2, radX * 0.78, radY * 0.52, side * 0.25, 0, Math.PI * 2); c.fill();
+              // Crisp sunlit snow crust on top
+              c.fillStyle = side < 0.1 ? '#ffffff' : '#e6edf5';
+              c.beginPath(); c.ellipse(bx - 1.6, by - 2.6, radX * 0.72, radY * 0.44, side * 0.22, 0, Math.PI * 2); c.fill();
+            }
+          }
+        }
+        // Snow-tipped pine apex spire
+        c.fillStyle = '#243a29';
+        c.beginPath(); c.moveTo(cx, baseY - 144); c.lineTo(cx - 5, baseY - 128); c.lineTo(cx + 5, baseY - 128); c.closePath(); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.moveTo(cx, baseY - 145); c.lineTo(cx - 4, baseY - 132); c.lineTo(cx + 2, baseY - 133); c.closePath(); c.fill();
+      } else {
+        // PHOTOREALISTIC BARE WINTER BIRCH / DECIDUOUS OAK WITH FROST-DUSTED TWIGS!
+        const isBirch = v === 4;
+        const drawBranch = (x1, y1, len, ang, width, depth) => {
+          const x2 = x1 + Math.cos(ang) * len;
+          const y2 = y1 + Math.sin(ang) * len;
+          // Branch shadow rim
+          c.strokeStyle = isBirch ? '#475569' : '#2c221b';
+          c.lineWidth = width + 0.8; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(x1 + 0.8, y1 + 0.8); c.lineTo(x2 + 0.8, y2 + 0.8); c.stroke();
+          // Bark color (pale silver-white birch with dark knots vs dark oak)
+          c.strokeStyle = isBirch ? (depth > 2 ? '#d6dce2' : '#94a3b8') : (depth > 2 ? '#4a3b30' : '#3b2e24');
+          c.lineWidth = width;
+          c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+          // White snow/frost line along upper edge of horizontal limbs
+          if (width >= 1.6) {
+            c.strokeStyle = 'rgba(248, 250, 252, 0.82)';
+            c.lineWidth = Math.max(0.8, width * 0.42);
+            c.beginPath(); c.moveTo(x1 - 0.5, y1 - width * 0.35); c.lineTo(x2 - 0.5, y2 - width * 0.35); c.stroke();
+          }
+          if (depth <= 0) return;
+          const splits = depth >= 3 ? 3 : 2;
+          for (let s = 0; s < splits; s++) {
+            const t = 0.55 + r() * 0.45;
+            const bx = x1 + (x2 - x1) * t, by = y1 + (y2 - y1) * t;
+            const spread = (s === 0 ? -1 : s === 1 ? 1 : (r() - 0.5)) * (0.35 + r() * 0.42);
+            drawBranch(bx, by, len * (0.62 + r() * 0.16), ang + spread, Math.max(0.8, width * 0.62), depth - 1);
+          }
+        };
+        c.fillStyle = 'rgba(235, 241, 248, 0.8)';
+        c.beginPath(); c.ellipse(cx, baseY + 1, 12, 4, 0, 0, Math.PI * 2); c.fill();
+        drawBranch(cx, baseY, 44, -Math.PI / 2 + (r() - 0.5) * 0.14, 7.5, 4);
+      }
+
+      treeSprites.push(cv);
+    }
   }
 
   function stampTreadTrack(x, y, angle, halfWidth) {
@@ -987,40 +1143,41 @@
         { id: uid(), x: 1255, y: 795, r: 44, life: 999 }
       ],
       fireZones: [],
-      crates: [], crateTimer: 20, cratesOpened: 0,
-      enemyStrike: null, strikeTimer: 36,
-      director: { phase: 'breather', wave: 0, timer: 24 },
+      crates: [], crateTimer: 16, cratesOpened: 0,
+      enemyStrike: null, strikeTimer: 54,
+      director: { phase: 'breather', wave: 0, timer: 38 },
       powerSpikeTimer: 0,
       redAiTimer: 1.5,
+      autoSaveTimer: 45,
 
       factions: {
-        red:  { credits: 1650, powerGen: 0, powerUse: 0, income: 0, unitQueue: [] },
-        blue: { credits: 1500, powerGen: 0, powerUse: 0, income: 0, unitQueue: [], aiTimer: 2.0, expandTimer: 6 }
+        red:  { credits: 2400, powerGen: 0, powerUse: 0, income: 0, unitQueue: [] },
+        blue: { credits: 1150, powerGen: 0, powerUse: 0, income: 0, unitQueue: [], aiTimer: 3.5, expandTimer: 9 }
       },
       powers: {
-        para:      { cd: 0,  maxCd: 32 },
-        airstrike: { cd: 8,  maxCd: 42 },
-        iron:      { cd: 16, maxCd: 48 }
+        para:      { cd: 0,  maxCd: 26 },
+        airstrike: { cd: 6,  maxCd: 36 },
+        iron:      { cd: 12, maxCd: 42 }
       },
       sectors: [
-        { id: 1, code: 'HQ', name: '红军野战基地', x: 310,  y: 1210, r: 215, owner: 'red',     capture: 100,  income: 10 },
-        { id: 2, code: 'A',  name: '西郊雷达村',   x: 540,  y: 740,  r: 160, owner: 'neutral', capture: 0,    income: 14 },
-        { id: 3, code: 'B',  name: '北翼林地高地', x: 760,  y: 320,  r: 165, owner: 'neutral', capture: 0,    income: 16 },
-        { id: 4, code: 'C',  name: '十字路口村庄', x: 1200, y: 750,  r: 188, owner: 'neutral', capture: 0,    income: 24 },
-        { id: 5, code: 'D',  name: '南翼雪桥哨所', x: 1640, y: 1180, r: 165, owner: 'neutral', capture: 0,    income: 16 },
-        { id: 6, code: 'E',  name: '东郊军工农场', x: 1860, y: 760,  r: 160, owner: 'neutral', capture: 0,    income: 14 },
+        { id: 1, code: 'HQ', name: '红军野战基地', x: 310,  y: 1210, r: 215, owner: 'red',     capture: 100,  income: 16 },
+        { id: 2, code: 'A',  name: '西郊雷达村',   x: 540,  y: 740,  r: 160, owner: 'neutral', capture: 0,    income: 18 },
+        { id: 3, code: 'B',  name: '北翼林地高地', x: 760,  y: 320,  r: 165, owner: 'neutral', capture: 0,    income: 20 },
+        { id: 4, code: 'C',  name: '十字路口村庄', x: 1200, y: 750,  r: 188, owner: 'neutral', capture: 0,    income: 30 },
+        { id: 5, code: 'D',  name: '南翼雪桥哨所', x: 1640, y: 1180, r: 165, owner: 'neutral', capture: 0,    income: 20 },
+        { id: 6, code: 'E',  name: '东郊军工农场', x: 1860, y: 760,  r: 160, owner: 'neutral', capture: 0,    income: 18 },
         { id: 7, code: 'HQ', name: '蓝军司令部',   x: 2090, y: 290,  r: 215, owner: 'blue',    capture: -100, income: 10 }
       ],
-      // Destructible 2.5D Winter Village Cottages & Barns (Defilade diorama props!)
+      // Destructible 2.5D Eastern-Front Winter Village Architecture (Timber Cottages, Brick Houses, 2-Story Concrete Apartments!)
       villageHouses: [
-        { id: uid(), x: 1105, y: 690, w: 54, d: 38, h: 32, roof: '#7c3a2d', ruined: false, hp: 260 },
-        { id: uid(), x: 1278, y: 678, w: 62, d: 42, h: 36, roof: '#475569', ruined: false, hp: 300 },
-        { id: uid(), x: 1130, y: 832, w: 48, d: 34, h: 28, roof: '#57534e', ruined: false, hp: 240 },
-        { id: uid(), x: 1300, y: 835, w: 56, d: 38, h: 34, roof: '#7f1d1d', ruined: false, hp: 280 },
-        { id: uid(), x: 472,  y: 678, w: 50, d: 36, h: 30, roof: '#4b5563', ruined: false, hp: 250 },
-        { id: uid(), x: 702,  y: 268, w: 52, d: 36, h: 30, roof: '#7c3a2d', ruined: false, hp: 250 },
-        { id: uid(), x: 1705, y: 1235, w: 52, d: 36, h: 30, roof: '#334155', ruined: false, hp: 250 },
-        { id: uid(), x: 1922, y: 815, w: 56, d: 38, h: 32, roof: '#475569', ruined: false, hp: 270 }
+        { id: uid(), x: 1102, y: 688, w: 58, d: 40, h: 32, roof: '#7c3a2d', style: 'timber',    ruined: false, hp: 280 },
+        { id: uid(), x: 1284, y: 672, w: 72, d: 44, h: 48, roof: '#475569', style: 'apartment', ruined: false, hp: 380 },
+        { id: uid(), x: 1126, y: 836, w: 54, d: 38, h: 30, roof: '#57534e', style: 'brick',     ruined: false, hp: 260 },
+        { id: uid(), x: 1304, y: 836, w: 60, d: 40, h: 34, roof: '#7f1d1d', style: 'timber',    ruined: false, hp: 290 },
+        { id: uid(), x: 472,  y: 676, w: 54, d: 38, h: 32, roof: '#4b5563', style: 'brick',     ruined: false, hp: 260 },
+        { id: uid(), x: 702,  y: 266, w: 58, d: 38, h: 32, roof: '#7c3a2d', style: 'timber',    ruined: false, hp: 260 },
+        { id: uid(), x: 1705, y: 1235, w: 68, d: 42, h: 44, roof: '#334155', style: 'apartment', ruined: false, hp: 340 },
+        { id: uid(), x: 1922, y: 815, w: 58, d: 40, h: 32, roof: '#475569', style: 'brick',     ruined: false, hp: 280 }
       ],
       oreFields: [
         { x: 190,  y: 965,  r: 72 },
@@ -1046,20 +1203,25 @@
 
     bakeWinterTerrain(s);
 
-    // Red Base
-    addBuilding(s, 'red', 'hq', 255, 1245);
+    // Red Base (Stronger HQ & generous starter army!)
+    const redHq = addBuilding(s, 'red', 'hq', 255, 1245);
+    redHq.hp = 3600; redHq.maxHp = 3600;
     addBuilding(s, 'red', 'power', 160, 1170);
     addBuilding(s, 'red', 'barracks', 378, 1295);
     addBuilding(s, 'red', 'refinery', 235, 1100);
     createTrenchChain(s, 'red', [
       { x: 432, y: 1055 }, { x: 472, y: 1080 }, { x: 510, y: 1112 }, { x: 540, y: 1152 }, { x: 562, y: 1198 }
     ], true);
-    for (let i = 0; i < 4; i++) addUnit(s, 'red', 'conscript', 432 + i * 26, 1142 + i * 16);
-    addUnit(s, 'red', 'medic', 405, 1168);
-    addUnit(s, 'red', 'engineer', 392, 1205);
+    for (let i = 0; i < 6; i++) addUnit(s, 'red', 'conscript', 428 + i * 22, 1132 + i * 14);
+    addUnit(s, 'red', 'rocket', 455, 1198);
+    addUnit(s, 'red', 'medic', 402, 1168);
+    addUnit(s, 'red', 'medic', 424, 1228);
+    addUnit(s, 'red', 'engineer', 388, 1205);
+    addUnit(s, 'red', 'engineer', 362, 1178);
     addUnit(s, 'red', 'rhino', 498, 1225);
+    addUnit(s, 'red', 'rhino', 528, 1175);
 
-    // Blue Base
+    // Blue Base (More manageable starting defenders)
     addBuilding(s, 'blue', 'hq', 2145, 255);
     addBuilding(s, 'blue', 'power', 2240, 330);
     addBuilding(s, 'blue', 'barracks', 2022, 205);
@@ -1067,7 +1229,7 @@
     createTrenchChain(s, 'blue', [
       { x: 1968, y: 445 }, { x: 1928, y: 420 }, { x: 1890, y: 388 }, { x: 1860, y: 348 }, { x: 1838, y: 302 }
     ], true);
-    for (let i = 0; i < 4; i++) addUnit(s, 'blue', 'conscript', 1940 - i * 24, 345 - i * 14);
+    for (let i = 0; i < 3; i++) addUnit(s, 'blue', 'conscript', 1940 - i * 26, 345 - i * 14);
     addUnit(s, 'blue', 'medic', 1965, 325);
     addUnit(s, 'blue', 'engineer', 1995, 295);
     addUnit(s, 'blue', 'rhino', 1890, 270);
@@ -1078,8 +1240,10 @@
 
   function addBuilding(s, faction, type, x, y) {
     const def = BUILDING_DEFS[type];
+    const hpBoost = faction === 'red' ? 1.2 : 1.0;
+    const maxHp = Math.round(def.hp * hpBoost);
     const b = {
-      id: uid(), faction, type, x, y, hp: def.hp, maxHp: def.hp, size: def.size, height: def.height || 24,
+      id: uid(), faction, type, x, y, hp: maxHp, maxHp, size: def.size, height: def.height || 24,
       cd: 0, buildAnim: 1.0,
       rallyX: x + (faction === 'red' ? 95 : -95), rallyY: y + (faction === 'red' ? -75 : 75), smokeTimer: 0
     };
@@ -1087,7 +1251,7 @@
     if (def.spawnsHarvester) {
       s.harvesters.push({
         id: uid(), faction, homeId: b.id, x: x + (faction === 'red' ? -30 : 30), y: y - 10,
-        angle: 0, cargo: 0, state: 'toOre', targetOre: null, hp: 380, maxHp: 380, treadDist: 0
+        angle: 0, cargo: 0, state: 'toOre', targetOre: null, hp: 420, maxHp: 420, treadDist: 0
       });
     }
     return b;
@@ -1095,10 +1259,13 @@
 
   function addUnit(s, faction, type, x, y) {
     const def = UNIT_DEFS[type];
+    // Friendly survivability buff so player squads feel tanky and fun!
+    const hpMult = faction === 'red' ? 1.25 : (difficulty === 'easy' ? 0.82 : 1.0);
+    const maxHp = Math.round(def.hp * hpMult);
     const u = {
       id: uid(), faction, type, x, y,
       angle: faction === 'red' ? -0.6 : 2.5, turretAngle: faction === 'red' ? -0.6 : 2.5,
-      hp: def.hp, maxHp: def.hp, radius: def.radius,
+      hp: maxHp, maxHp, radius: def.radius,
       selected: false, cd: Math.random() * 0.18, order: null, trenchId: null, inLogCover: false,
       wounded: false, bleedTimer: 0, rescuingId: null, rescueProg: 0,
       kills: 0, vet: 0, ironTimer: 0, burnTimer: 0, panicTimer: 0,
@@ -1229,7 +1396,7 @@
   function triggerParry() {
     if (!state || !state.enemyStrike || state.enemyStrike.parried) return;
     const st = state.enemyStrike, rem = st.dur - st.t;
-    if (rem <= 0.48 && rem >= 0.0) {
+    if (rem <= 0.65 && rem >= 0.0) {
       st.parried = 'perfect'; state.stats.parries++;
       SFX.perfectParry(); screenFlash = 0.34; screenFlashColor = '#fef08a';
       addCameraShake(st.x, st.y, 10);
@@ -1246,10 +1413,10 @@
         });
       });
       state.enemyStrike = null; document.getElementById('parry-banner').classList.add('hidden');
-    } else if (rem <= 1.25) {
+    } else if (rem <= 1.65) {
       st.parried = 'good'; SFX.ui(780, 0.12);
       state.shockwaves.push({ x: st.x, y: st.y, r: 8, maxR: st.r, color: '#38bdf8', life: 0.35, maxLife: 0.35 });
-      addFloatText(st.x, st.y - 25, '🛡 拦截成功 (-65% 伤害)', '#7dd3fc');
+      addFloatText(st.x, st.y - 25, '🛡 拦截成功 (-70% 伤害)', '#7dd3fc');
       document.getElementById('parry-banner').classList.add('hidden');
     } else {
       SFX.ui(240, 0.08); addFloatText(st.x, st.y - 20, '太早了！等金环重合', '#f87171');
@@ -1690,6 +1857,9 @@
     stepWaveDirectorAndAI(dt);
     if (aiSpectator) stepRedAutoCommander(dt);
 
+    state.autoSaveTimer = (state.autoSaveTimer ?? 60) - dt;
+    if (state.autoSaveTimer <= 0) { state.autoSaveTimer = 60; saveGame(true); }
+
     const blueHQ = state.buildings.find(b => b.faction === 'blue' && b.type === 'hq');
     const redHQ  = state.buildings.find(b => b.faction === 'red' && b.type === 'hq');
     const hqProg = blueHQ ? (1 - blueHQ.hp / blueHQ.maxHp) * 100 : 100;
@@ -1708,7 +1878,7 @@
     const red = state.factions.red, hq = state.buildings.find(b => b.faction === 'red' && b.type === 'hq');
     if (!hq) return;
     if (state.combo.vault >= 280) cashoutVault();
-    if (state.enemyStrike && (state.enemyStrike.dur - state.enemyStrike.t) <= 0.44) triggerParry();
+    if (state.enemyStrike && (state.enemyStrike.dur - state.enemyStrike.t) <= 0.60) triggerParry();
 
     if (red.powerGen <= red.powerUse + 10 && red.credits >= 300) { if (tryFactionPlaceBuilding('red', 'power', hq.x, hq.y, 175)) red.credits -= 300; }
     else if (!hasBuilding(state, 'red', 'factory') && red.credits >= 850) { if (tryFactionPlaceBuilding('red', 'factory', hq.x, hq.y, 210)) red.credits -= 850; }
@@ -1810,16 +1980,17 @@
   }
 
   function stepEnemyStrike(dt) {
+    const cfg = DIFFICULTIES[difficulty];
     if (!state.enemyStrike) {
       state.strikeTimer -= dt;
       if (state.strikeTimer <= 0 && state.director.phase === 'peak') {
-        state.strikeTimer = 34;
+        state.strikeTimer = cfg.strikeInterval;
         const targets = state.units.filter(u => u.faction === 'red' && !u.wounded);
         const pick = targets.length > 0 ? targets[Math.floor(Math.random() * targets.length)] : state.buildings.find(b => b.faction === 'red');
         if (pick) {
-          state.enemyStrike = { x: pick.x, y: pick.y, r: 95, t: 0, dur: 2.35, parried: null, alarmTick: 0 };
+          state.enemyStrike = { x: pick.x, y: pick.y, r: 92, t: 0, dur: 3.1, parried: null, alarmTick: 0 };
           document.getElementById('parry-banner').classList.remove('hidden');
-          showIntelToast('情报暴露', '敌军远程炮击已锁定我军坐标，准备按 [E] 拦截！');
+          showIntelToast('情报暴露', '敌军远程炮击锁定！等金环重合按 [E] 轻松弹反');
           SFX.alarmBeep(false);
         }
       }
@@ -1827,12 +1998,12 @@
     }
     const st = state.enemyStrike; st.t += dt; st.alarmTick += dt;
     const rem = st.dur - st.t;
-    if (st.alarmTick >= (rem < 0.6 ? 0.16 : 0.42)) { st.alarmTick = 0; SFX.alarmBeep(rem < 0.55); }
+    if (st.alarmTick >= (rem < 0.7 ? 0.16 : 0.45)) { st.alarmTick = 0; SFX.alarmBeep(rem < 0.65); }
     if (st.t >= st.dur) {
-      const mult = st.parried === 'good' ? 0.35 : 1.0;
-      detonateSplash(st.x, st.y, st.r, 155 * mult, { faction: 'blue' }, 1.2, 0.75, true);
-      spawnExplosion(st.x, st.y, st.parried === 'good' ? 0.9 : 1.85);
-      SFX.explode(st.x, st.y, st.parried === 'good' ? 0.9 : 1.75);
+      const mult = st.parried === 'good' ? 0.30 : 1.0;
+      detonateSplash(st.x, st.y, st.r, cfg.strikeDmg * mult, { faction: 'blue' }, 1.1, 0.65, true);
+      spawnExplosion(st.x, st.y, st.parried === 'good' ? 0.85 : 1.65);
+      SFX.explode(st.x, st.y, st.parried === 'good' ? 0.85 : 1.6);
       state.enemyStrike = null; document.getElementById('parry-banner').classList.add('hidden');
     }
   }
@@ -2361,6 +2532,7 @@
           showIntelToast('据点攻克', `我军已占领【${sec.name}】 (+$${sec.income}/s)`);
           SFX.capture(true);
           if (!state.claimedSectors.has(sec.id)) { state.claimedSectors.add(sec.id); openDoctrineChoice(`🚩 首占战区【${sec.name}】 · 选择战地学说`); }
+          saveGame(true);
         }
       } else if (sec.capture <= -100 && sec.owner !== 'blue') {
         sec.owner = 'blue';
@@ -2387,17 +2559,17 @@
     const dir = state.director; dir.timer -= dt;
     if (dir.timer <= 0) {
       if (dir.phase === 'breather') {
-        dir.phase = 'peak'; dir.wave++; dir.timer = 28;
+        dir.phase = 'peak'; dir.wave++; dir.timer = 24;
         const combat = state.units.filter(u => u.faction === 'blue' && !u.wounded && !UNIT_DEFS[u.type].isEngineer && !UNIT_DEFS[u.type].isMedic && !u.trenchId);
-        if (dir.wave >= 2) { const boss = addUnit(state, 'blue', dir.wave >= 3 ? 'apocalypse' : 'rhino', hq.x - 75, hq.y + 65); boss.vet = Math.min(3, dir.wave - 1); combat.push(boss); }
+        if (dir.wave >= 3 && difficulty !== 'easy') { const boss = addUnit(state, 'blue', dir.wave >= 4 ? 'apocalypse' : 'rhino', hq.x - 75, hq.y + 65); boss.vet = Math.min(2, dir.wave - 2); combat.push(boss); }
         const redTargets = state.sectors.filter(s => s.owner === 'red');
         const target = redTargets.length > 0 ? redTargets[Math.floor(Math.random() * redTargets.length)] : { x: 255, y: 1245, name: '红军野战基地' };
-        for (const u of combat.slice(0, Math.min(combat.length, cfg.aiAttackSize + dir.wave * 2))) u.order = { type: 'attackMove', x: target.x + (Math.random() - 0.5) * 90, y: target.y + (Math.random() - 0.5) * 90 };
-        showIntelToast(`第 ${dir.wave} 波攻势`, `蓝军装甲纵队正向【${target.name || '红军阵地'}】发起总攻`);
+        for (const u of combat.slice(0, Math.min(combat.length, cfg.aiAttackSize + dir.wave))) u.order = { type: 'attackMove', x: target.x + (Math.random() - 0.5) * 90, y: target.y + (Math.random() - 0.5) * 90 };
+        showIntelToast(`第 ${dir.wave} 波攻势`, `蓝军部队正向【${target.name || '红军阵地'}】推进`);
         SFX.alarmBeep(false);
       } else {
-        dir.phase = 'breather'; dir.timer = 22;
-        showIntelToast('战地喘息期', `第 ${dir.wave} 波攻势已瓦解，进入 22 秒整备修壕时间`);
+        dir.phase = 'breather'; dir.timer = 30;
+        showIntelToast('战地喘息期', `第 ${dir.wave} 波攻势已击退，进入 30 秒从容发育与挖壕时间`);
         if (dir.wave >= 1 && state.doctrines.length < 5) openDoctrineChoice(`🛡 击退第 ${dir.wave} 波攻势 · 选择一项新战地学说`);
       }
     }
@@ -2408,14 +2580,14 @@
       if (ai.powerGen <= ai.powerUse + 10 && ai.credits >= 300) { if (tryFactionPlaceBuilding('blue', 'power', hq.x, hq.y, 175)) ai.credits -= 300; }
       else if (!hasBuilding(state, 'blue', 'barracks') && ai.credits >= 450) { if (tryFactionPlaceBuilding('blue', 'barracks', hq.x, hq.y, 185)) ai.credits -= 450; }
       else if (!hasBuilding(state, 'blue', 'factory') && ai.credits >= 850) { if (tryFactionPlaceBuilding('blue', 'factory', hq.x, hq.y, 215)) ai.credits -= 850; }
-      else if (state.buildings.filter(b => b.faction === 'blue' && b.type === 'refinery').length < 2 && state.time > 35 && ai.credits >= 600) { if (tryFactionPlaceBuilding('blue', 'refinery', hq.x, hq.y, 225)) ai.credits -= 600; }
-      else if (!hasBuilding(state, 'blue', 'radar') && state.time > 65 && ai.credits >= 650) { if (tryFactionPlaceBuilding('blue', 'radar', hq.x, hq.y, 200)) ai.credits -= 650; }
-      else if (state.buildings.filter(b => b.faction === 'blue' && b.type === 'tesla_coil').length < 2 && state.time > 55 && ai.credits >= 700 && ai.powerGen >= ai.powerUse + 40) {
+      else if (state.buildings.filter(b => b.faction === 'blue' && b.type === 'refinery').length < 2 && state.time > 55 && ai.credits >= 600) { if (tryFactionPlaceBuilding('blue', 'refinery', hq.x, hq.y, 225)) ai.credits -= 600; }
+      else if (!hasBuilding(state, 'blue', 'radar') && state.time > 90 && ai.credits >= 650) { if (tryFactionPlaceBuilding('blue', 'radar', hq.x, hq.y, 200)) ai.credits -= 650; }
+      else if (state.buildings.filter(b => b.faction === 'blue' && b.type === 'tesla_coil').length < (difficulty === 'hard' ? 2 : 1) && state.time > 85 && ai.credits >= 700 && ai.powerGen >= ai.powerUse + 40) {
         const fwd = state.sectors.find(s => s.owner === 'blue' && s.id !== 7) || { x: hq.x - 160, y: hq.y + 140 };
         if (tryFactionPlaceBuilding('blue', 'tesla_coil', fwd.x, fwd.y, 130)) ai.credits -= 700;
       }
       const aiUnits = state.units.filter(u => u.faction === 'blue');
-      if (ai.unitQueue.length < 4 && aiUnits.length < 34) {
+      if (ai.unitQueue.length < 3 && aiUnits.length < cfg.aiUnitCap) {
         const hasFac = hasBuilding(state, 'blue', 'factory'), hasRad = hasBuilding(state, 'blue', 'radar'), r = Math.random();
         let pick = 'conscript';
         if (hasFac && hasRad && ai.credits >= 1100 && r < 0.22) pick = 'apocalypse';
@@ -2619,7 +2791,7 @@
 
     // Telegraphed Enemy Artillery Strike Ground Zone
     if (state.enemyStrike) {
-      const st = state.enemyStrike, frac = Math.min(1, st.t / st.dur), rem = st.dur - st.t, isPerf = rem <= 0.48;
+      const st = state.enemyStrike, frac = Math.min(1, st.t / st.dur), rem = st.dur - st.t, isPerf = rem <= 0.65;
       ctx.save();
       ctx.fillStyle = 'rgba(220, 38, 38, 0.22)'; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
@@ -2762,7 +2934,7 @@
 
     // Strike warning label upright
     if (state.enemyStrike) {
-      const st = state.enemyStrike, rem = st.dur - st.t, isPerf = rem <= 0.48;
+      const st = state.enemyStrike, rem = st.dur - st.t, isPerf = rem <= 0.65;
       ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillText(isPerf ? '⚡ 就是现在！按 [E] 完美弹反！' : `☢ 敌军炮击 ${rem.toFixed(1)}s`, st.x + 1, st.y * ISO_Y - st.r * ISO_Y - 11);
       ctx.fillStyle = isPerf ? '#fef08a' : '#fca5a5'; ctx.fillText(isPerf ? '⚡ 就是现在！按 [E] 完美弹反！' : `☢ 敌军炮击 ${rem.toFixed(1)}s`, st.x, st.y * ISO_Y - st.r * ISO_Y - 12);
@@ -2830,73 +3002,232 @@
     ctx.restore();
   }
 
-  // ---- 2.5D DESTRUCTIBLE WINTER VILLAGE COTTAGE ----
+  // ---- PHOTOREALISTIC 2.5D DESTRUCTIBLE WINTER VILLAGE ARCHITECTURE ----
   function drawVillageHouse(vh) {
     const x = vh.x, y = vh.y * ISO_Y, hw = vh.w * 0.5, hd = vh.d * 0.5 * ISO_Y, h = vh.h;
+    const style = vh.style || 'timber';
     ctx.save();
-    // Long low-winter-sun cast shadow on snow!
-    ctx.fillStyle = 'rgba(58, 74, 96, 0.34)';
+
+    // 1. Soft directional low-winter-sun ground shadow on snow
+    const shGrad = ctx.createLinearGradient(x, y, x + h * 1.35, y + h * 0.65);
+    shGrad.addColorStop(0, 'rgba(48, 64, 86, 0.42)');
+    shGrad.addColorStop(1, 'rgba(48, 64, 86, 0.08)');
+    ctx.fillStyle = shGrad;
     ctx.beginPath();
     ctx.moveTo(x - hw, y + hd); ctx.lineTo(x + hw, y + hd);
-    ctx.lineTo(x + hw + h * 1.1, y + hd + h * 0.45);
-    ctx.lineTo(x + hw + h * 1.1, y - hd + h * 0.45);
-    ctx.lineTo(x - hw + h * 0.9, y - hd + h * 0.45);
+    ctx.lineTo(x + hw + h * 1.25, y + hd + h * 0.48);
+    ctx.lineTo(x + hw + h * 1.25, y - hd + h * 0.48);
+    ctx.lineTo(x - hw + h * 0.95, y - hd + h * 0.48);
     ctx.closePath(); ctx.fill();
 
-    if (vh.ruined) {
-      // Blown-out burnt winter ruin (like Defilade screenshot!)
-      ctx.fillStyle = '#44403c'; ctx.fillRect(x - hw, y - hd - 10, vh.w, hd * 2 + 10);
-      ctx.fillStyle = '#1c1917'; ctx.fillRect(x - hw + 5, y - hd - 6, vh.w - 10, hd * 1.6);
-      // Exposed charred roof rafters + snow rubble
-      ctx.strokeStyle = '#57534e'; ctx.lineWidth = 2;
-      for (let rx = x - hw + 8; rx < x + hw - 6; rx += 9) { ctx.beginPath(); ctx.moveTo(rx, y - hd - 12); ctx.lineTo(rx + 4, y + hd - 4); ctx.stroke(); }
-      ctx.fillStyle = '#d6dde5'; ctx.fillRect(x - hw, y + hd - 4, vh.w * 0.65, 5);
-    } else {
-      // Front stucco wall + dark timber corner posts
-      ctx.fillStyle = '#b4ada2'; ctx.fillRect(x - hw, y - h + hd, vh.w, h);
-      ctx.fillStyle = '#78716c'; ctx.fillRect(x + hw - 8, y - h + hd, 8, h); // shaded side
-      ctx.strokeStyle = '#44403c'; ctx.lineWidth = 1.2; ctx.strokeRect(x - hw, y - h + hd, vh.w, h);
-      // Small warm/dark village windows
-      ctx.fillStyle = '#27272a'; ctx.fillRect(x - hw + 8, y - h + hd + 8, 9, 10); ctx.fillRect(x + 2, y - h + hd + 8, 9, 10);
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.35)'; ctx.fillRect(x - hw + 9, y - h + hd + 9, 7, 8);
-      // Pitched Gabled Roof blanketed in thick white snow!
-      ctx.fillStyle = vh.roof;
-      ctx.beginPath(); ctx.moveTo(x - hw - 4, y - h + hd + 2); ctx.lineTo(x, y - h - 14); ctx.lineTo(x + hw + 4, y - h + hd + 2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#edf2f7';
-      ctx.beginPath(); ctx.moveTo(x - hw - 3, y - h + hd); ctx.lineTo(x, y - h - 14); ctx.lineTo(x + hw + 2, y - h + hd - 2); ctx.lineTo(x, y - h + hd - 5); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
+    // 2. Surrounding rustic split-rail wooden yard fence & firewood pile (subtle diorama detail!)
+    ctx.strokeStyle = '#5c4938'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - hw - 14, y + hd + 4); ctx.lineTo(x - hw - 14, y - hd + 4);
+    ctx.moveTo(x - hw - 14, y + hd + 4); ctx.lineTo(x - hw - 2, y + hd + 4);
+    ctx.moveTo(x + hw + 10, y + hd + 4); ctx.lineTo(x + hw + 10, y - hd + 6);
+    ctx.stroke();
+    // Fence posts with tiny snow caps
+    for (const [fx, fy] of [[x - hw - 14, y + hd + 4], [x - hw - 14, y - hd + 4], [x + hw + 10, y + hd + 4], [x + hw + 10, y - hd + 6]]) {
+      ctx.fillStyle = '#3f3023'; ctx.fillRect(fx - 1.5, fy - 7, 3, 8);
+      ctx.fillStyle = '#eef3f8'; ctx.fillRect(fx - 1.5, fy - 8, 3, 2);
     }
+
+    if (vh.ruined) {
+      // REALISTIC BOMBED-OUT WINTER RUIN (Jagged masonry walls, brick rubble, charred rafters, snow drifts)
+      // Scattered brick & blackened timber rubble apron
+      ctx.fillStyle = '#57534e';
+      ctx.beginPath(); ctx.ellipse(x, y + 4, hw + 10, hd + 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7c2d12';
+      for (let k = -3; k <= 3; k++) ctx.fillRect(x + k * 9 - 2, y + hd + (k % 2) * 4, 5, 3);
+      // Jagged half-standing front & side walls
+      ctx.fillStyle = '#6b655e';
+      ctx.beginPath();
+      ctx.moveTo(x - hw, y + hd); ctx.lineTo(x - hw, y - hd - 14); ctx.lineTo(x - hw + 14, y - hd - 8);
+      ctx.lineTo(x - 4, y - hd - 18); ctx.lineTo(x + 12, y - hd - 6); ctx.lineTo(x + hw, y - hd - 15);
+      ctx.lineTo(x + hw, y + hd); ctx.closePath(); ctx.fill();
+      // Charred soot interior cavity
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(x - hw + 5, y - hd - 5, vh.w - 10, hd * 1.6);
+      // Broken charred roof beams sticking diagonally
+      ctx.strokeStyle = '#3f342c'; ctx.lineWidth = 2.4;
+      for (let rx = x - hw + 7; rx < x + hw - 5; rx += 9) {
+        ctx.beginPath(); ctx.moveTo(rx, y - hd - 15); ctx.lineTo(rx + 6, y + hd - 5); ctx.stroke();
+      }
+      // Snow drifted across collapsed rubble
+      ctx.fillStyle = '#dce4ec';
+      ctx.beginPath(); ctx.ellipse(x - 6, y + hd - 2, hw * 0.65, 5, 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); return;
+    }
+
+    // 3. Stone foundation plinth + ambient occlusion snowline grime
+    ctx.fillStyle = '#474b50'; ctx.fillRect(x - hw - 1, y + hd - 5, vh.w + 2, 6);
+    ctx.fillStyle = 'rgba(20, 24, 30, 0.28)'; ctx.fillRect(x - hw - 2, y + hd, vh.w + 4, 3);
+
+    // 4. Wall Facade & Shaded Right Return Face (Material-specific realism!)
+    const wallTop = y - h + hd;
+    const rightDepth = 10;
+    if (style === 'timber') {
+      // Horizontal weathered dark-pine timber log cottage
+      const wGrad = ctx.createLinearGradient(x - hw, wallTop, x + hw, y + hd);
+      wGrad.addColorStop(0, '#856c52'); wGrad.addColorStop(1, '#5e4a37');
+      ctx.fillStyle = wGrad; ctx.fillRect(x - hw, wallTop, vh.w - rightDepth, h - 4);
+      ctx.fillStyle = '#453526'; ctx.fillRect(x + hw - rightDepth, wallTop, rightDepth, h - 4);
+      // Horizontal log courses + notched corner joints
+      ctx.strokeStyle = 'rgba(32, 22, 14, 0.55)'; ctx.lineWidth = 1;
+      for (let ly = wallTop + 4; ly < y + hd - 4; ly += 4.5) {
+        ctx.beginPath(); ctx.moveTo(x - hw, ly); ctx.lineTo(x + hw, ly); ctx.stroke();
+      }
+      ctx.fillStyle = '#3b2c1f';
+      ctx.fillRect(x - hw - 2, wallTop, 3.5, h - 4);
+      ctx.fillRect(x + hw - rightDepth - 1.5, wallTop, 3.5, h - 4);
+    } else if (style === 'brick') {
+      // Weathered Eastern European ochre-grey stucco with exposed red brick patches
+      const wGrad = ctx.createLinearGradient(x - hw, wallTop, x + hw, y + hd);
+      wGrad.addColorStop(0, '#c8c0b4'); wGrad.addColorStop(1, '#9c9488');
+      ctx.fillStyle = wGrad; ctx.fillRect(x - hw, wallTop, vh.w - rightDepth, h - 4);
+      ctx.fillStyle = '#736c62'; ctx.fillRect(x + hw - rightDepth, wallTop, rightDepth, h - 4);
+      // Exposed brick weathering patch + damp base
+      ctx.fillStyle = 'rgba(138, 62, 46, 0.55)'; ctx.fillRect(x - hw + 6, y + hd - 13, 12, 7);
+      ctx.fillStyle = 'rgba(64, 58, 52, 0.32)'; ctx.fillRect(x - hw, y + hd - 9, vh.w, 5);
+    } else {
+      // Two-story Soviet concrete panel apartment block (just like Defilade 00:29!)
+      const wGrad = ctx.createLinearGradient(x - hw, wallTop, x + hw, y + hd);
+      wGrad.addColorStop(0, '#b5bbc2'); wGrad.addColorStop(1, '#8c949e');
+      ctx.fillStyle = wGrad; ctx.fillRect(x - hw, wallTop, vh.w - rightDepth, h - 4);
+      ctx.fillStyle = '#626a74'; ctx.fillRect(x + hw - rightDepth, wallTop, rightDepth, h - 4);
+      // Concrete slab seam lines + mid-floor ledge
+      ctx.strokeStyle = 'rgba(45, 52, 62, 0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x - hw, wallTop + h * 0.48); ctx.lineTo(x + hw, wallTop + h * 0.48); ctx.stroke();
+      for (let px = x - hw + 16; px < x + hw - rightDepth; px += 16) {
+        ctx.beginPath(); ctx.moveTo(px, wallTop); ctx.lineTo(px, y + hd - 4); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = 'rgba(30, 35, 42, 0.65)'; ctx.lineWidth = 1.1;
+    ctx.strokeRect(x - hw, wallTop, vh.w, h - 4);
+
+    // Eaves cast shadow stripe along top of front wall
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+    ctx.fillRect(x - hw, wallTop, vh.w, 4.5);
+
+    // 5. Recessed Mullioned Windows with Wooden Sills, Shutters & Warm Interior Glow
+    const drawWindow = (wx, wy, ww, wh, lit) => {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(wx, wy, ww, wh);
+      if (lit) {
+        const lg = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 1, wx + ww / 2, wy + wh / 2, ww);
+        lg.addColorStop(0, 'rgba(253, 224, 71, 0.58)'); lg.addColorStop(1, 'rgba(180, 83, 9, 0.15)');
+        ctx.fillStyle = lg; ctx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+      }
+      // White/wood window frame & cross mullion
+      ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 1;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+      // Snow-topped sill
+      ctx.fillStyle = '#f1f5f9'; ctx.fillRect(wx - 1.5, wy + wh, ww + 3, 2);
+    };
+
+    if (style === 'apartment') {
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 3; col++) {
+          drawWindow(x - hw + 6 + col * 18, wallTop + 6 + row * 19, 10, 11, (row === 1 && col === 0) || (row === 0 && col === 2));
+        }
+      }
+      // Flat snow-covered concrete roof with parapet wall & vent stacks
+      ctx.fillStyle = '#475569'; ctx.fillRect(x - hw - 2, wallTop - 10, vh.w + 4, 12);
+      ctx.fillStyle = '#e8eff6'; ctx.fillRect(x - hw, wallTop - 9, vh.w, 8);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x - hw + 4, wallTop - 4, vh.w - 8, 3);
+      // Rooftop brick stairwell / vent chimney
+      ctx.fillStyle = '#64748b'; ctx.fillRect(x + 8, wallTop - 18, 12, 10);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(x + 7, wallTop - 19, 14, 3);
+    } else {
+      drawWindow(x - hw + 7, wallTop + 8, 10, 11, true);
+      drawWindow(x + 1, wallTop + 8, 10, 11, false);
+      // Wooden entrance door
+      ctx.fillStyle = '#422c1d'; ctx.fillRect(x - 10, y + hd - 16, 8, 12);
+
+      // 6. Brick Chimney rising through roof
+      ctx.fillStyle = '#7c2d12'; ctx.fillRect(x + hw - 17, wallTop - 22, 8, 18);
+      ctx.fillStyle = '#451a03'; ctx.fillRect(x + hw - 18, wallTop - 23, 10, 2.5);
+      ctx.fillStyle = '#f1f5f9'; ctx.fillRect(x + hw - 17, wallTop - 24, 6, 1.5);
+
+      // 7. Steep Pitched Gabled Roof with Corrugated Ribbing + Thick Uneven Snow Blanket
+      const ridgeY = wallTop - 18;
+      ctx.fillStyle = vh.roof;
+      ctx.beginPath();
+      ctx.moveTo(x - hw - 5, wallTop + 2);
+      ctx.lineTo(x - 4, ridgeY);
+      ctx.lineTo(x + hw + 5, wallTop + 2);
+      ctx.closePath(); ctx.fill();
+      // Shingle / corrugated iron ribs
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)'; ctx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) {
+        const rx = x - hw - 3 + (i / 6) * (vh.w + 6);
+        ctx.beginPath(); ctx.moveTo(rx, wallTop + 1); ctx.lineTo(x - 4 + (rx - x) * 0.15, ridgeY + 2); ctx.stroke();
+      }
+      // Thick sunlit snow blanket draped over roof with soft shadow edge
+      const snowGrad = ctx.createLinearGradient(x - hw, ridgeY, x + hw, wallTop);
+      snowGrad.addColorStop(0, '#ffffff'); snowGrad.addColorStop(0.55, '#e8eff6'); snowGrad.addColorStop(1, '#c5d2e0');
+      ctx.fillStyle = snowGrad;
+      ctx.beginPath();
+      ctx.moveTo(x - hw - 5, wallTop + 1);
+      ctx.lineTo(x - 4, ridgeY - 1);
+      ctx.lineTo(x + hw + 4, wallTop - 1);
+      ctx.quadraticCurveTo(x + 8, wallTop + 3, x - 8, wallTop - 1);
+      ctx.quadraticCurveTo(x - hw * 0.6, wallTop + 3, x - hw - 5, wallTop + 1);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 0.9; ctx.stroke();
+    }
+
+    // Stacked firewood pile against side wall (miniature realism touch!)
+    ctx.fillStyle = '#5c4028'; ctx.fillRect(x - hw - 7, y + hd - 6, 7, 5);
+    ctx.fillStyle = '#eef3f8'; ctx.fillRect(x - hw - 7, y + hd - 7.5, 7, 1.8);
+
     ctx.restore();
   }
 
-  // ---- 2.5D TALL SNOW-LADEN WINTER PINE & FALLEN LOG COVER ----
+  // ---- PHOTOREALISTIC WINTER TREE RENDERER (PRE-BAKED BOTANICAL SPRITES + FALLEN LOGS) ----
   function drawWinterPine(tr) {
     const x = tr.x, y = tr.y * ISO_Y;
     ctx.save();
     if (tr.fallen) {
-      // Shattered fallen tree trunk cover (Defilade detail!)
-      ctx.translate(x, y); ctx.rotate(tr.fallAngle);
-      ctx.fillStyle = 'rgba(58, 74, 96, 0.35)'; ctx.fillRect(-16, 2, 34, 6);
-      ctx.fillStyle = '#4e3b2b'; ctx.fillRect(-16, -3, 32, 6);
-      ctx.fillStyle = '#dce2e8'; ctx.fillRect(-14, -3, 28, 2.4); // snow on log
+      // Splintered fallen pine trunk with broken twigs & snow patches (real Defilade log cover!)
+      ctx.translate(x, y);
+      // Stump left behind
+      ctx.fillStyle = '#3b2a1e'; ctx.beginPath(); ctx.arc(-14, 1, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c4a484'; ctx.beginPath(); ctx.arc(-14, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(tr.fallAngle);
+      ctx.fillStyle = 'rgba(48, 64, 86, 0.36)'; ctx.fillRect(-14, 2.5, 36, 6);
+      // Bark log with wood grain
+      ctx.fillStyle = '#4a3525'; ctx.beginPath(); ctx.roundRect(-14, -3.5, 34, 6.5, 2); ctx.fill();
+      ctx.strokeStyle = '#261a11'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-10, -1); ctx.lineTo(16, -1); ctx.moveTo(-6, 1.5); ctx.lineTo(14, 1.5); ctx.stroke();
+      // Broken dark pine needles & snow along fallen trunk
+      ctx.fillStyle = '#1f3324'; ctx.beginPath(); ctx.ellipse(14, -2, 7, 5, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8eff6'; ctx.fillRect(-12, -3.5, 24, 2.4);
       ctx.restore(); return;
     }
-    const h = tr.h, r = tr.r;
-    // Long cold low-sun shadow stretching lower-right on snow!
-    ctx.fillStyle = 'rgba(58, 74, 96, 0.30)';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 1.15, y + h * 0.48); ctx.lineTo(x + h * 0.85, y + h * 0.65); ctx.closePath(); ctx.fill();
-    // Trunk
-    ctx.fillStyle = '#3f2e21'; ctx.fillRect(x - 2, y - 8, 4, 9);
-    // 4 stacked conical snow-dusted pine tiers!
-    const sway = Math.sin(state.time * 1.3 + tr.phase) * 1.2;
-    for (let k = 0; k < 4; k++) {
-      const f = k / 4, ty = y - 6 - f * h * 0.72, trR = r * (1.05 - f * 0.68), th = h * 0.36;
-      ctx.fillStyle = k % 2 === 0 ? '#243629' : '#2d4433';
-      ctx.beginPath(); ctx.moveTo(x + sway * f, ty - th); ctx.lineTo(x - trR, ty); ctx.lineTo(x + trR, ty); ctx.closePath(); ctx.fill();
-      // White snow cap on upper-left sunlit side
-      ctx.fillStyle = '#eef3f8';
-      ctx.beginPath(); ctx.moveTo(x + sway * f, ty - th); ctx.lineTo(x - trR * 0.82, ty - th * 0.22); ctx.lineTo(x + trR * 0.35, ty - th * 0.32); ctx.closePath(); ctx.fill();
-    }
+
+    const sc = (tr.scale || 0.95) * 0.56;
+    const sp = treeSprites[tr.variant || 0];
+    if (!sp) { ctx.restore(); return; }
+    const w = sp.width * sc, h = sp.height * sc;
+    const isBare = (tr.variant || 0) >= 4;
+
+    // Realistic feathered long low-winter-sun cast shadow on snow!
+    const shGrad = ctx.createLinearGradient(x, y, x + h * 0.95, y + h * 0.44);
+    shGrad.addColorStop(0, isBare ? 'rgba(54, 70, 92, 0.24)' : 'rgba(48, 64, 86, 0.36)');
+    shGrad.addColorStop(1, 'rgba(48, 64, 86, 0.04)');
+    ctx.fillStyle = shGrad;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.16, y + 1);
+    ctx.quadraticCurveTo(x + h * 0.48, y + h * 0.12, x + h * 0.98, y + h * 0.42);
+    ctx.quadraticCurveTo(x + h * 0.52, y + h * 0.48, x + w * 0.12, y + 4);
+    ctx.closePath(); ctx.fill();
+
+    // Draw pre-baked high-detail botanical tree sprite with subtle winter wind sway
+    const sway = Math.sin(state.time * 1.2 + tr.phase) * 0.022;
+    ctx.translate(x, y);
+    ctx.transform(tr.flip || 1, 0, sway, 1, 0, 0);
+    ctx.drawImage(sp, -w * 0.5, -h * 0.895, w, h);
     ctx.restore();
   }
 
@@ -2904,18 +3235,14 @@
   function drawSectorFlag(sec) {
     const x = sec.x, y = sec.y * ISO_Y;
     ctx.save();
-    // Long flagpole shadow
-    ctx.strokeStyle = 'rgba(58, 74, 96, 0.35)'; ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(54, 70, 92, 0.35)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 34, y + 14); ctx.stroke();
-    // Tall steel mast
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 42); ctx.stroke();
-    // Waving flag
     const wave = Math.sin(state.time * 5.2 + sec.id) * 3.5;
     ctx.fillStyle = sec.owner === 'red' ? '#dc2626' : sec.owner === 'blue' ? '#0284c7' : '#64748b';
     ctx.beginPath(); ctx.moveTo(x, y - 42); ctx.quadraticCurveTo(x + 12, y - 39 + wave, x + 24, y - 35 + wave); ctx.lineTo(x + 22, y - 27 + wave * 0.6); ctx.lineTo(x, y - 27); ctx.closePath(); ctx.fill();
 
-    // Defilade-style sleek translucent pill badge (`村庄 · +30%`)
     const badgeBg = sec.owner === 'red' ? 'rgba(185, 28, 28, 0.86)' : sec.owner === 'blue' ? 'rgba(3, 105, 161, 0.86)' : 'rgba(30, 41, 59, 0.82)';
     const capTxt = Math.abs(sec.capture) > 1 && Math.abs(sec.capture) < 100 ? ` · ${Math.round(Math.abs(sec.capture))}%` : ` +$${sec.income}/s`;
     const label = `${sec.code} ${sec.name}${capTxt}`;
@@ -2929,7 +3256,7 @@
     ctx.restore();
   }
 
-  // ---- 2.5D EXTRUDED MILITARY BASE BUILDINGS ----
+  // ---- HIGH-REALISM 2.5D MILITARY BASE BUILDINGS ----
   function drawBuilding25D(b) {
     ctx.save();
     ctx.translate(b.x, b.y * ISO_Y);
@@ -2937,76 +3264,208 @@
     drawBuildingShape(ctx, b, false);
     const def = BUILDING_DEFS[b.type], sz = b.size, h = b.height || 24;
     ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(15,23,42,0.82)'; ctx.fillRect(-34, sz * 0.65 + 4, 68, 15);
-    ctx.fillStyle = '#f8fafc'; ctx.fillText(def.name, 0, sz * 0.65 + 15);
+    ctx.fillStyle = 'rgba(15,23,42,0.84)'; ctx.fillRect(-36, sz * 0.68 + 5, 72, 16);
+    ctx.fillStyle = '#f8fafc'; ctx.fillText(def.name, 0, sz * 0.68 + 16);
     if (b.hp < b.maxHp) {
       const ratio = b.hp / b.maxHp;
-      ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(-sz, -sz * 0.6 - h - 10, sz * 2, 5);
+      ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(-sz, -sz * 0.6 - h - 12, sz * 2, 5);
       ctx.fillStyle = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
-      ctx.fillRect(-sz + 1, -sz * 0.6 - h - 9, (sz * 2 - 2) * ratio, 3);
+      ctx.fillRect(-sz + 1, -sz * 0.6 - h - 11, (sz * 2 - 2) * ratio, 3);
     }
     ctx.restore();
   }
 
   function drawBuildingShape(c, b, isThumb) {
-    const sz = b.size, hd = sz * 0.65, h = isThumb ? 10 : (b.height || 22);
+    const sz = b.size, hd = sz * 0.66, h = isThumb ? 10 : (b.height || 24);
     const isRed = b.faction === 'red', fac = isRed ? '#b91c1c' : '#0369a1', facBright = isRed ? '#ef4444' : '#38bdf8';
 
-    // Long winter cast shadow
+    // 1. Soft Low-Sun Winter Cast Shadow
     if (!isThumb) {
-      c.fillStyle = 'rgba(54, 70, 92, 0.36)';
-      c.beginPath(); c.moveTo(-sz, hd); c.lineTo(sz, hd); c.lineTo(sz + h * 1.15, hd + h * 0.45); c.lineTo(sz + h * 1.15, -hd + h * 0.45); c.lineTo(-sz + h * 0.85, -hd + h * 0.45); c.closePath(); c.fill();
+      const sg = c.createLinearGradient(0, 0, sz + h * 1.25, hd + h * 0.5);
+      sg.addColorStop(0, 'rgba(46, 62, 84, 0.42)'); sg.addColorStop(1, 'rgba(46, 62, 84, 0.08)');
+      c.fillStyle = sg;
+      c.beginPath(); c.moveTo(-sz, hd); c.lineTo(sz, hd); c.lineTo(sz + h * 1.25, hd + h * 0.46); c.lineTo(sz + h * 1.25, -hd + h * 0.46); c.lineTo(-sz + h * 0.9, -hd + h * 0.46); c.closePath(); c.fill();
     }
 
-    // 2.5D Front Wall Extrusion
-    c.fillStyle = '#4b5056'; c.fillRect(-sz, -h + hd, sz * 2, h);
-    c.fillStyle = '#31363b'; c.fillRect(sz - 10, -h + hd, 10, h); // darker side face
-    c.strokeStyle = '#1e293b'; c.lineWidth = 1.2; c.strokeRect(-sz, -h + hd, sz * 2, h);
-
-    // Roof Plane (Snow-dusted concrete / steel)
-    c.save(); c.translate(0, -h);
-    c.fillStyle = '#6c737a'; c.fillRect(-sz, -hd, sz * 2, hd * 2);
-    // Snow drift dusting on roof edge
-    c.fillStyle = 'rgba(235, 241, 248, 0.52)'; c.fillRect(-sz + 2, -hd + 2, sz * 1.4, hd * 0.7);
-    c.strokeStyle = '#27272a'; c.lineWidth = 1.3; c.strokeRect(-sz, -hd, sz * 2, hd * 2);
+    // 2. Concrete Pad Apron with Expansion Joints (except Pillbox/Tesla round plinth)
+    if (b.type !== 'pillbox' && b.type !== 'tesla_coil') {
+      c.fillStyle = '#6f757b'; c.fillRect(-sz - 3, -hd + 3, (sz + 3) * 2, hd * 2);
+      c.strokeStyle = 'rgba(30, 36, 44, 0.55)'; c.lineWidth = 1; c.strokeRect(-sz - 3, -hd + 3, (sz + 3) * 2, hd * 2);
+    }
 
     if (b.type === 'hq') {
-      c.fillStyle = fac; c.fillRect(-18, -14, 36, 20);
-      c.fillStyle = '#fef08a'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', 0, -4);
-      c.strokeStyle = '#eab308'; c.lineWidth = 3; c.beginPath(); c.moveTo(-24, 14); c.lineTo(14, -18); c.stroke();
+      // REINFORCED FIELD HQ BUNKER + STEEL CRANE JIB + RADIO MAST + SANDBAG ENTRY
+      // Front & right concrete armored walls with beveled ribs
+      c.fillStyle = '#5a6066'; c.fillRect(-sz, -h + hd, sz * 2, h);
+      c.fillStyle = '#3b4046'; c.fillRect(sz - 12, -h + hd, 12, h);
+      // Warm command room slit windows
+      c.fillStyle = '#1e293b'; c.fillRect(-sz + 8, -h + hd + 7, 26, 7);
+      c.fillStyle = 'rgba(251, 191, 36, 0.65)'; c.fillRect(-sz + 10, -h + hd + 8.5, 22, 4);
+      // Sandbagged guard entry
+      c.fillStyle = '#1c1917'; c.fillRect(4, hd - 14, 14, 14);
+      c.fillStyle = '#9c8b70'; c.fillRect(1, hd - 4, 20, 4);
+      c.strokeStyle = '#1e293b'; c.lineWidth = 1.2; c.strokeRect(-sz, -h + hd, sz * 2, h);
+
+      // Stepped Snow-Dusted Concrete Roof + Faction Command Deck
+      c.save(); c.translate(0, -h);
+      c.fillStyle = '#737a82'; c.fillRect(-sz, -hd, sz * 2, hd * 2);
+      c.fillStyle = 'rgba(236, 242, 248, 0.72)'; c.fillRect(-sz + 2, -hd + 2, sz * 1.3, hd * 0.85);
+      // Upper armored command deck
+      c.fillStyle = '#475569'; c.fillRect(-24, -18, 42, 26);
+      c.fillStyle = fac; c.fillRect(-22, -16, 38, 10);
+      c.fillStyle = '#fef08a'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', -3, -11);
+      // Industrial Steel Lattice Crane Boom
+      c.strokeStyle = '#ca8a04'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(-28, 16); c.lineTo(18, -22); c.stroke();
+      c.strokeStyle = '#fef08a'; c.lineWidth = 1; c.beginPath(); c.moveTo(-28, 16); c.lineTo(18, -22); c.stroke();
+      // Tall comms antenna
+      c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(24, -10); c.lineTo(24, -30); c.stroke();
+      c.restore();
+
     } else if (b.type === 'power') {
-      for (const ox of [-10, 9]) {
-        c.fillStyle = '#94a3b8'; c.beginPath(); c.arc(ox, 0, 9.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#1e293b'; c.beginPath(); c.arc(ox, 0, 5.5, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#facc15'; c.lineWidth = 1.5; c.beginPath(); c.arc(ox, 0, 7.5, 0, Math.PI * 2); c.stroke();
+      // NUCLEAR POWER PLANT: TURBINE HALL + TWIN 3D HYPERBOLIC COOLING TOWERS!
+      c.fillStyle = '#52585e'; c.fillRect(-sz, -h * 0.55 + hd, sz * 2, h * 0.55);
+      c.fillStyle = '#383d42'; c.fillRect(sz - 8, -h * 0.55 + hd, 8, h * 0.55);
+      c.fillStyle = fac; c.fillRect(-sz + 2, hd - 6, sz * 2 - 4, 4);
+      // Twin Hyperbolic Concrete Cooling Towers rising vertically!
+      for (const ox of [-12, 11]) {
+        const ty = -h * 0.55;
+        const tg = c.createLinearGradient(ox - 12, ty, ox + 12, ty);
+        tg.addColorStop(0, '#cbd5e1'); tg.addColorStop(0.45, '#94a3b8'); tg.addColorStop(1, '#475569');
+        c.fillStyle = tg;
+        c.beginPath();
+        c.moveTo(ox - 11.5, hd - 4); c.quadraticCurveTo(ox - 8.5, ty + 4, ox - 9.5, ty - 14);
+        c.lineTo(ox + 9.5, ty - 14); c.quadraticCurveTo(ox + 8.5, ty + 4, ox + 11.5, hd - 4);
+        c.closePath(); c.fill();
+        c.strokeStyle = '#334155'; c.lineWidth = 1; c.stroke();
+        // Dark recessed cooling throat + yellow warning ring
+        c.fillStyle = '#1e293b'; c.beginPath(); c.ellipse(ox, ty - 14, 9.2, 4.5, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#eab308'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(ox, ty - 11, 9.0, 3.8, 0, 0, Math.PI); c.stroke();
       }
-      c.fillStyle = fac; c.fillRect(-sz + 4, hd - 7, sz * 2 - 8, 5);
+
     } else if (b.type === 'refinery') {
-      c.fillStyle = '#b45309'; c.fillRect(0, -12, 22, 22); c.fillStyle = '#fbbf24'; c.fillRect(3, -9, 16, 16);
-      c.fillStyle = fac; c.fillRect(-sz + 5, -hd + 4, 22, 7);
+      // ORE REFINERY: TWIN METALLIC SILOS + CORRUGATED MILL + GOLDEN CRYSTAL HOPPER
+      c.fillStyle = '#524e4a'; c.fillRect(-sz, -h + hd, sz * 2, h);
+      c.fillStyle = '#383430'; c.fillRect(sz - 10, -h + hd, 10, h);
+      c.strokeStyle = '#1c1917'; c.lineWidth = 1.2; c.strokeRect(-sz, -h + hd, sz * 2, h);
+      c.save(); c.translate(0, -h);
+      c.fillStyle = '#6c6862'; c.fillRect(-sz, -hd, sz * 2, hd * 2);
+      c.fillStyle = 'rgba(236, 242, 248, 0.65)'; c.fillRect(-sz + 2, -hd + 2, sz * 1.1, hd * 0.7);
+      // Twin cylindrical steel ore silos
+      for (const sx of [-20, -6]) {
+        const sg = c.createLinearGradient(sx - 6, 0, sx + 6, 0);
+        sg.addColorStop(0, '#d6d3d1'); sg.addColorStop(0.5, '#78716c'); sg.addColorStop(1, '#44403c');
+        c.fillStyle = sg; c.fillRect(sx - 6, -14, 12, 22);
+        c.fillStyle = '#e7e5e4'; c.beginPath(); c.ellipse(sx, -14, 6, 3.2, 0, 0, Math.PI * 2); c.fill();
+      }
+      // Open golden ore processing vat
+      c.fillStyle = '#451a03'; c.fillRect(4, -14, 24, 24);
+      c.fillStyle = '#d97706'; c.fillRect(6, -12, 20, 20);
+      c.fillStyle = '#fde047'; c.fillRect(9, -8, 12, 10);
+      c.fillStyle = fac; c.fillRect(-sz + 2, hd - 6, sz * 2 - 4, 5);
+      c.restore();
+
     } else if (b.type === 'barracks') {
-      c.fillStyle = fac; c.fillRect(-sz + 4, -hd + 4, sz * 2 - 8, 7);
-      c.fillStyle = '#1e293b'; for (let vx = -14; vx <= 12; vx += 9) c.fillRect(vx, -2, 5, 6);
+      // QUONSET ARCHED CORRUGATED MILITARY HUTS + OLIVE CANVAS COMMAND TENT
+      // Left arched Nissen/Quonset steel hut
+      c.fillStyle = '#475049'; c.fillRect(-sz, -h + hd, sz * 1.25, h);
+      const qg = c.createLinearGradient(-sz, -h - 6, -sz + sz * 1.25, -h + hd);
+      qg.addColorStop(0, '#eef3f8'); qg.addColorStop(0.45, '#6b756c'); qg.addColorStop(1, '#3b443d');
+      c.fillStyle = qg;
+      c.beginPath(); c.roundRect(-sz, -h - 4, sz * 1.25, hd * 1.7, [14, 14, 2, 2]); c.fill();
+      // Corrugated steel arches
+      c.strokeStyle = 'rgba(20, 28, 22, 0.4)'; c.lineWidth = 1.2;
+      for (let rx = -sz + 5; rx < sz * 0.2; rx += 6) { c.beginPath(); c.moveTo(rx, -h - 2); c.lineTo(rx, hd - 3); c.stroke(); }
+      // Right olive canvas field tent
+      c.fillStyle = '#4f5a44'; c.fillRect(sz * 0.25, -h * 0.65 + hd, sz * 0.75, h * 0.65);
+      c.fillStyle = '#657357';
+      c.beginPath(); c.moveTo(sz * 0.22, -h * 0.65 + hd); c.lineTo(sz * 0.62, -h - 2); c.lineTo(sz + 2, -h * 0.65 + hd); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(241, 245, 249, 0.75)';
+      c.beginPath(); c.moveTo(sz * 0.22, -h * 0.65 + hd); c.lineTo(sz * 0.62, -h - 2); c.lineTo(sz * 0.68, -h * 0.65 + hd - 2); c.closePath(); c.fill();
+      // Warm lit entrance & faction banner
+      c.fillStyle = fac; c.fillRect(-sz + 2, hd - 6, sz * 2 - 4, 4.5);
+      c.fillStyle = 'rgba(253, 224, 71, 0.65)'; c.fillRect(-16, hd - 14, 8, 6);
+
     } else if (b.type === 'factory') {
-      c.fillStyle = fac; c.fillRect(-sz + 4, -hd + 4, sz * 2 - 8, 7);
-      c.fillStyle = '#eab308'; c.fillRect(-18, 4, 36, 12);
-      c.fillStyle = '#18181b'; for (let sx = -14; sx <= 14; sx += 8) c.fillRect(sx, 4, 4, 12);
+      // HEAVY ARMORED TANK ASSEMBLY HANGAR + GLOWING BAY + STRIPED RAMP
+      c.fillStyle = '#4b5258'; c.fillRect(-sz, -h + hd, sz * 2, h);
+      c.fillStyle = '#2d3339'; c.fillRect(sz - 10, -h + hd, 10, h);
+      // Giant open armored bay doors with warm industrial assembly light inside!
+      c.fillStyle = '#18181b'; c.fillRect(-20, hd - 18, 40, 18);
+      const bayG = c.createLinearGradient(0, hd - 18, 0, hd);
+      bayG.addColorStop(0, 'rgba(251, 191, 36, 0.55)'); bayG.addColorStop(1, 'rgba(251, 191, 36, 0.08)');
+      c.fillStyle = bayG; c.fillRect(-18, hd - 16, 36, 16);
+      // Hazard-striped exit apron
+      c.fillStyle = '#ca8a04'; c.fillRect(-22, hd, 44, 6);
+      c.fillStyle = '#18181b'; for (let sx = -18; sx <= 16; sx += 8) c.fillRect(sx, hd, 4, 6);
+      // Arched corrugated hangar roof dusted with snow
+      c.save(); c.translate(0, -h);
+      const hg = c.createLinearGradient(0, -hd, 0, hd);
+      hg.addColorStop(0, '#e8eff6'); hg.addColorStop(0.5, '#64748b'); hg.addColorStop(1, '#334155');
+      c.fillStyle = hg; c.beginPath(); c.roundRect(-sz, -hd, sz * 2, hd * 2, 6); c.fill();
+      c.strokeStyle = 'rgba(15, 23, 42, 0.42)'; c.lineWidth = 1.5;
+      for (let rx = -sz + 8; rx < sz - 4; rx += 9) { c.beginPath(); c.moveTo(rx, -hd); c.lineTo(rx, hd); c.stroke(); }
+      c.fillStyle = fac; c.fillRect(-sz + 3, -hd + 3, sz * 2 - 6, 7);
+      c.restore();
+
     } else if (b.type === 'radar') {
+      // ARMORED OCTAGONAL RADAR TOWER + SPINNING STEEL-MESH PARABOLIC DISH
+      c.fillStyle = '#525b66'; c.fillRect(-sz * 0.72, -h + hd * 0.7, sz * 1.44, h);
+      c.fillStyle = '#333b44'; c.fillRect(sz * 0.35, -h + hd * 0.7, sz * 0.37, h);
+      c.fillStyle = fac; c.fillRect(-sz * 0.72, hd * 0.7 - 5, sz * 1.44, 4);
+      c.save(); c.translate(0, -h);
+      c.fillStyle = '#64748b'; c.beginPath(); c.arc(0, 0, sz * 0.72, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(238, 244, 250, 0.65)'; c.beginPath(); c.arc(-3, -3, sz * 0.55, 0, Math.PI * 2); c.fill();
+      // Rotating detailed radar dish
       c.save(); c.rotate(isThumb ? -0.6 : state.time * 2.1);
-      c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(0, 0, sz - 9, -1.0, 1.0); c.lineTo(-4, 0); c.closePath(); c.fill();
-      c.strokeStyle = '#38bdf8'; c.lineWidth = 2.2; c.beginPath(); c.arc(0, 0, sz - 9, -0.95, 0.95); c.stroke(); c.restore();
+      c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(0, 0, sz - 7, -1.05, 1.05); c.lineTo(-5, 0); c.closePath(); c.fill();
+      c.strokeStyle = '#38bdf8'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, sz - 7, -1.0, 1.0); c.stroke();
+      c.strokeStyle = '#475569'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-4, 0); c.lineTo(sz - 5, 0); c.stroke();
+      c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(sz - 5, 0, 2.8, 0, Math.PI * 2); c.fill();
+      c.restore(); c.restore();
+
     } else if (b.type === 'tesla_coil') {
+      // TAPERED 3D STEEL LATTICE TESLA TOWER + COPPER INSULATOR RINGS + PLASMA ORB
       const powered = isThumb || hasPower(state, b.faction);
-      c.strokeStyle = '#b45309'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, sz - 5, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = powered ? '#38bdf8' : '#71717a'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, sz - 10, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = powered ? '#e0f2fe' : '#52525b'; c.beginPath(); c.arc(0, 0, 6, 0, Math.PI * 2); c.fill();
+      // Heavy octagonal armored concrete base
+      c.fillStyle = '#475569'; c.beginPath(); c.ellipse(0, 4, sz, sz * 0.62, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = facBright; c.lineWidth = 2; c.stroke();
+      // Tapered steel truss mast rising tall
+      c.fillStyle = '#27272a';
+      c.beginPath(); c.moveTo(-12, 4); c.lineTo(-5, -h); c.lineTo(5, -h); c.lineTo(12, 4); c.closePath(); c.fill();
+      c.strokeStyle = '#64748b'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(-10, 0); c.lineTo(8, -h * 0.4); c.moveTo(10, 0); c.lineTo(-8, -h * 0.4); c.moveTo(-8, -h * 0.4); c.lineTo(6, -h * 0.8); c.stroke();
+      // 3 stacked metallic copper inductor rings
+      for (let r = 0; r < 3; r++) {
+        const ry = -h * (0.35 + r * 0.22), rw = 12 - r * 2;
+        c.strokeStyle = '#b45309'; c.lineWidth = 2.8; c.beginPath(); c.ellipse(0, ry, rw, rw * 0.42, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = powered ? '#7dd3fc' : '#64748b'; c.lineWidth = 1; c.beginPath(); c.ellipse(0, ry - 1, rw * 0.9, rw * 0.36, 0, 0, Math.PI * 2); c.stroke();
+      }
+      // Top high-voltage discharge sphere
+      const og = c.createRadialGradient(-2, -h - 4, 1, 0, -h - 2, 8);
+      og.addColorStop(0, '#ffffff'); og.addColorStop(0.5, powered ? '#38bdf8' : '#71717a'); og.addColorStop(1, powered ? '#0369a1' : '#3f3f46');
+      c.fillStyle = og; c.beginPath(); c.arc(0, -h - 2, 7.5, 0, Math.PI * 2); c.fill();
+
     } else if (b.type === 'pillbox') {
-      c.fillStyle = '#8b7b62'; c.beginPath(); c.arc(0, 0, sz - 2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#1e293b'; c.beginPath(); c.arc(0, 0, sz * 0.42, 0, Math.PI * 2); c.fill();
-      c.fillStyle = facBright; c.beginPath(); c.arc(0, 0, 3.6, 0, Math.PI * 2); c.fill();
+      // SNOW-DUSTED STACKED BURLAP SANDBAG RING + CONCRETE EMBRASURE DOME + MG BARREL
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const bx = Math.cos(a) * (sz - 3), by = Math.sin(a) * (sz * 0.68 - 2);
+        c.fillStyle = k % 2 === 0 ? '#9c8b70' : '#85745b';
+        c.beginPath(); c.ellipse(bx, by, 5.5, 3.6, a + Math.PI / 2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#e2e8f0'; c.beginPath(); c.ellipse(bx - 0.5, by - 1, 4, 1.5, a + Math.PI / 2, 0, Math.PI * 2); c.fill();
+      }
+      // Reinforced concrete bunker dome with dark firing slit
+      c.fillStyle = '#52585e'; c.beginPath(); c.ellipse(0, -4, sz * 0.62, sz * 0.45, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#dce4ec'; c.beginPath(); c.ellipse(-2, -7, sz * 0.48, sz * 0.28, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#0f172a'; c.fillRect(-7, -3, 14, 3.5);
+      c.fillStyle = facBright; c.beginPath(); c.arc(0, -7, 2.8, 0, Math.PI * 2); c.fill();
     }
-    if (!isThumb && Math.sin(state.time * 4 + b.id) > 0.35) { c.fillStyle = facBright; c.beginPath(); c.arc(sz - 7, -hd + 6, 2.2, 0, Math.PI * 2); c.fill(); }
-    c.restore();
+
+    // Aviation warning beacon LED
+    if (!isThumb && b.type !== 'pillbox' && Math.sin(state.time * 4 + b.id) > 0.35) {
+      c.fillStyle = facBright;
+      c.beginPath(); c.arc(sz - 6, -h - hd + 6, 2.4, 0, Math.PI * 2); c.fill();
+    }
   }
 
   function drawHarvester(h) {
@@ -3479,6 +3938,22 @@
 
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+      e.preventDefault();
+      if (gameStarted && state && !state.gameOver) saveGame(false);
+      return;
+    }
+    const exitModal = document.getElementById('exit-modal');
+    if (e.code === 'Escape' && !exitModal.classList.contains('hidden')) {
+      exitModal.classList.add('hidden');
+      if (gameStarted && !doctrinePaused && !state.gameOver) {
+        paused = false;
+        const pBtn = document.getElementById('btn-pause');
+        pBtn.textContent = '暂停';
+        pBtn.classList.remove('ra-btn-active');
+      }
+      return;
+    }
     if (state && state.gameOver && e.code === 'KeyR') { startNewGame(); return; }
     if (!gameStarted || !state || state.gameOver || doctrinePaused) return;
     if (e.code === 'Escape') { setToolMode('select'); renderSidebarCards(); }
@@ -3510,6 +3985,205 @@
     btn.classList.toggle('ra-btn-active', paused);
   }
 
+  function syncDiffButtons() {
+    document.querySelectorAll('.diff-btn').forEach(b => {
+      const on = b.dataset.diff === difficulty;
+      b.className = on
+        ? 'diff-btn px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white font-semibold cursor-pointer'
+        : 'diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+    });
+  }
+
+  // ---- LOCAL SAVE / LOAD / EXIT SYSTEM ----
+  function saveGame(silent = false) {
+    if (!state || state.gameOver) return false;
+    try {
+      const payload = {
+        version: 5,
+        savedAt: Date.now(),
+        difficulty,
+        cam: { x: cam.x, y: cam.y, zoom: cam.zoom },
+        state: {
+          time: state.time,
+          dominationTimer: state.dominationTimer,
+          dominationHolder: state.dominationHolder,
+          peakProgress: state.peakProgress,
+          stats: state.stats,
+          combo: state.combo,
+          doctrines: state.doctrines,
+          claimedSectors: Array.from(state.claimedSectors),
+          windAngle: state.windAngle,
+          windTimer: state.windTimer,
+          oilPools: state.oilPools,
+          fireZones: state.fireZones,
+          crates: state.crates,
+          crateTimer: state.crateTimer,
+          cratesOpened: state.cratesOpened,
+          strikeTimer: state.strikeTimer,
+          director: state.director,
+          powerSpikeTimer: state.powerSpikeTimer,
+          factions: state.factions,
+          powers: state.powers,
+          sectors: state.sectors,
+          villageHouses: state.villageHouses,
+          trees: state.trees,
+          buildings: state.buildings,
+          units: state.units,
+          harvesters: state.harvesters.map(h => ({ ...h, targetOre: null })),
+          trenches: state.trenches,
+          wires: state.wires
+        }
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      refreshSaveUI();
+      if (!silent) {
+        SFX.ui(760, 0.09);
+        const redSec = state.sectors.filter(s => s.owner === 'red').length;
+        showIntelToast('💾 战局已存盘', `已保存当前阵地（占领 ${redSec}/${state.sectors.length} 战区 · $${Math.floor(state.factions.red.credits)}）`);
+        pushEva('💾 战局已安全保存至本地存档（下次可一键继续）', 'good');
+      }
+      return true;
+    } catch (err) {
+      if (!silent) pushEva('本地存盘失败（浏览器存储受限）', 'warn');
+      return false;
+    }
+  }
+
+  function refreshSaveUI() {
+    const btnLoad = document.getElementById('btn-load-save');
+    const hint = document.getElementById('save-meta-hint');
+    const btnStart = document.getElementById('btn-start-game');
+    if (btnStart) btnStart.textContent = gameStarted ? '▶ 返回当前战局' : '★ 开启新战役';
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) { btnLoad.classList.add('hidden'); hint.classList.add('hidden'); return; }
+      const saved = JSON.parse(raw);
+      if (!saved || saved.version !== 5 || !saved.state) { btnLoad.classList.add('hidden'); hint.classList.add('hidden'); return; }
+      const d = new Date(saved.savedAt);
+      const tStr = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const diffLbl = (DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).label;
+      const secs = saved.state.sectors ? saved.state.sectors.filter(s => s.owner === 'red').length : 1;
+      const creds = saved.state.factions?.red ? Math.floor(saved.state.factions.red.credits) : 0;
+      const mins = String(Math.floor((saved.state.time || 0) / 60)).padStart(2, '0');
+      const secRem = String(Math.floor((saved.state.time || 0) % 60)).padStart(2, '0');
+      btnLoad.classList.remove('hidden');
+      hint.classList.remove('hidden');
+      hint.textContent = `上次存档：${tStr} · ${diffLbl} · 已战 ${mins}:${secRem} · ${secs}/7 战区 · $${creds}`;
+    } catch {
+      btnLoad.classList.add('hidden');
+      hint.classList.add('hidden');
+    }
+  }
+
+  function loadSavedGame() {
+    SFX.init();
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) { pushEva('未找到可用存档', 'warn'); return false; }
+      const saved = JSON.parse(raw);
+      if (!saved || saved.version !== 5 || !saved.state) { pushEva('存档版本不兼容', 'warn'); return false; }
+
+      difficulty = DIFFICULTIES[saved.difficulty] ? saved.difficulty : 'normal';
+      syncDiffButtons();
+
+      const base = createInitialState();
+      const sv = saved.state;
+      Object.assign(base, {
+        time: sv.time || 0,
+        gameOver: false,
+        winner: null,
+        dominationTimer: sv.dominationTimer || 0,
+        dominationHolder: sv.dominationHolder || null,
+        peakProgress: sv.peakProgress || 0,
+        stats: sv.stats || base.stats,
+        combo: sv.combo || base.combo,
+        doctrines: Array.isArray(sv.doctrines) ? sv.doctrines : [],
+        claimedSectors: new Set(Array.isArray(sv.claimedSectors) ? sv.claimedSectors : [1]),
+        windAngle: typeof sv.windAngle === 'number' ? sv.windAngle : base.windAngle,
+        windTimer: typeof sv.windTimer === 'number' ? sv.windTimer : 45,
+        oilPools: Array.isArray(sv.oilPools) ? sv.oilPools : [],
+        fireZones: Array.isArray(sv.fireZones) ? sv.fireZones : [],
+        crates: Array.isArray(sv.crates) ? sv.crates : [],
+        crateTimer: typeof sv.crateTimer === 'number' ? sv.crateTimer : 16,
+        cratesOpened: sv.cratesOpened || 0,
+        enemyStrike: null,
+        strikeTimer: typeof sv.strikeTimer === 'number' ? sv.strikeTimer : 45,
+        director: sv.director || base.director,
+        powerSpikeTimer: sv.powerSpikeTimer || 0,
+        autoSaveTimer: 60,
+        factions: sv.factions || base.factions,
+        powers: sv.powers || base.powers,
+        sectors: Array.isArray(sv.sectors) ? sv.sectors : base.sectors,
+        villageHouses: Array.isArray(sv.villageHouses) ? sv.villageHouses : base.villageHouses,
+        trees: Array.isArray(sv.trees) && sv.trees.length > 0 ? sv.trees : base.trees,
+        buildings: Array.isArray(sv.buildings) ? sv.buildings : base.buildings,
+        units: Array.isArray(sv.units) ? sv.units : base.units,
+        harvesters: Array.isArray(sv.harvesters) ? sv.harvesters.map(h => ({ ...h, targetOre: null })) : base.harvesters,
+        trenches: Array.isArray(sv.trenches) ? sv.trenches : base.trenches,
+        wires: Array.isArray(sv.wires) ? sv.wires : base.wires
+      });
+
+      let maxId = 100;
+      for (const arr of [base.buildings, base.units, base.harvesters, base.trenches, base.wires, base.villageHouses, base.trees, base.oilPools, base.fireZones, base.crates]) {
+        for (const item of arr) if (item && typeof item.id === 'number' && item.id > maxId) maxId = item.id;
+      }
+      nextId = maxId + 1;
+
+      state = base;
+      recalcEconomy(state);
+      if (saved.cam) {
+        cam.x = saved.cam.x; cam.y = saved.cam.y;
+        cam.zoom = Math.max(0.58, Math.min(1.85, saved.cam.zoom || 0.96));
+        clampCamera();
+      } else centerOnBase();
+
+      gameStarted = true; paused = false; doctrinePaused = false;
+      document.getElementById('btn-pause').textContent = '暂停';
+      document.getElementById('btn-pause').classList.remove('ra-btn-active');
+      document.getElementById('briefing-modal').classList.add('hidden');
+      document.getElementById('exit-modal').classList.add('hidden');
+      document.getElementById('doctrine-modal').classList.add('hidden');
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('parry-banner').classList.add('hidden');
+      updateDoctrineStrip();
+      setToolMode('select');
+      renderSidebarCards();
+      SFX.cashout();
+      showIntelToast('📂 存档已读取', '指挥官归位！所有兵力、建筑与战壕防线已恢复');
+      return true;
+    } catch (err) {
+      pushEva('读取存档失败，请开启新战役', 'warn');
+      return false;
+    }
+  }
+
+  function openExitModal() {
+    SFX.init();
+    if (!gameStarted || !state || state.gameOver) {
+      returnToMenu();
+      return;
+    }
+    paused = true;
+    const pBtn = document.getElementById('btn-pause');
+    pBtn.textContent = '继续';
+    pBtn.classList.add('ra-btn-active');
+    document.getElementById('exit-modal').classList.remove('hidden');
+  }
+
+  function returnToMenu() {
+    gameStarted = false;
+    paused = true;
+    doctrinePaused = false;
+    document.getElementById('exit-modal').classList.add('hidden');
+    document.getElementById('end-modal').classList.add('hidden');
+    document.getElementById('doctrine-modal').classList.add('hidden');
+    document.getElementById('parry-banner').classList.add('hidden');
+    document.getElementById('btn-pause').textContent = '暂停';
+    document.getElementById('btn-pause').classList.remove('ra-btn-active');
+    refreshSaveUI();
+    document.getElementById('briefing-modal').classList.remove('hidden');
+  }
+
   // UI Event Listeners
   document.querySelectorAll('.sidebar-tab').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3531,6 +4205,22 @@
     btn.textContent = aiSpectator ? '👁 AI托管中' : '👁 观战';
     showIntelToast(aiSpectator ? 'AI 自主观战已开启' : '指挥权已收回', aiSpectator ? '红蓝双方 AI 自动激战，滚轮拉近可欣赏冬日微缩细节！' : '你已重新接管红军全部作战指挥');
   });
+
+  document.getElementById('btn-save').addEventListener('click', () => { SFX.init(); if (gameStarted && state && !state.gameOver) saveGame(false); });
+  document.getElementById('btn-exit').addEventListener('click', openExitModal);
+  document.getElementById('btn-exit-save').addEventListener('click', () => { saveGame(true); returnToMenu(); });
+  document.getElementById('btn-exit-nosave').addEventListener('click', returnToMenu);
+  document.getElementById('btn-exit-cancel').addEventListener('click', () => {
+    document.getElementById('exit-modal').classList.add('hidden');
+    if (gameStarted && !doctrinePaused && !state.gameOver) {
+      paused = false;
+      const pBtn = document.getElementById('btn-pause');
+      pBtn.textContent = '暂停';
+      pBtn.classList.remove('ra-btn-active');
+    }
+  });
+  document.getElementById('btn-load-save').addEventListener('click', loadSavedGame);
+  document.getElementById('btn-end-menu').addEventListener('click', returnToMenu);
 
   document.getElementById('btn-cashout').addEventListener('click', () => { SFX.init(); cashoutVault(); });
   document.getElementById('btn-parry').addEventListener('click', () => { SFX.init(); triggerParry(); });
@@ -3560,16 +4250,13 @@
   document.getElementById('btn-pause').addEventListener('click', togglePause);
   document.getElementById('btn-speed').addEventListener('click', () => { gameSpeed = gameSpeed === 1.0 ? 1.5 : gameSpeed === 1.5 ? 2.0 : 1.0; document.getElementById('btn-speed').textContent = `${gameSpeed.toFixed(1)}x`; });
   document.getElementById('btn-mute').addEventListener('click', () => { SFX.muted = !SFX.muted; document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊'; });
-  document.getElementById('btn-help').addEventListener('click', () => { paused = true; document.getElementById('briefing-modal').classList.remove('hidden'); });
+  document.getElementById('btn-help').addEventListener('click', () => { paused = true; refreshSaveUI(); document.getElementById('briefing-modal').classList.remove('hidden'); });
   document.getElementById('btn-sidebar-toggle').addEventListener('click', () => { document.getElementById('command-sidebar').classList.toggle('translate-x-full'); });
 
   document.querySelectorAll('.diff-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       difficulty = btn.dataset.diff;
-      document.querySelectorAll('.diff-btn').forEach(b => {
-        const on = b.dataset.diff === difficulty;
-        b.className = on ? 'diff-btn px-2.5 py-1 rounded border border-red-500 bg-red-600 text-white font-semibold cursor-pointer' : 'diff-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer';
-      });
+      syncDiffButtons();
     });
   });
 
@@ -3580,12 +4267,13 @@
     document.getElementById('btn-pause').textContent = '暂停';
     document.getElementById('btn-pause').classList.remove('ra-btn-active');
     document.getElementById('briefing-modal').classList.add('hidden');
+    document.getElementById('exit-modal').classList.add('hidden');
     document.getElementById('doctrine-modal').classList.add('hidden');
     document.getElementById('end-modal').classList.add('hidden');
     document.getElementById('parry-banner').classList.add('hidden');
     updateDoctrineStrip();
     setToolMode('select'); centerOnBase(); renderSidebarCards();
-    showIntelToast('冬日战区已部署', '滚轮拉近可赏微缩细节；士兵会自动寻掩体，医疗兵自动抬担架救援！');
+    showIntelToast('冬日战区已部署', '滚轮拉近可赏写实建筑与雪松；顶部随时可 💾 存盘 / 🚪 退出！');
   }
 
   document.getElementById('btn-start-game').addEventListener('click', () => {
@@ -3624,6 +4312,8 @@
   }
 
   state = createInitialState();
+  syncDiffButtons();
+  refreshSaveUI();
   resize(); centerOnBase(); renderSidebarCards();
   requestAnimationFrame(loop);
 })();

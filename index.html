@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>红色前线：冬日战壕 v5 — 写实冬日立体沙盘 RTS</title>
-  <meta name="description" content="红色前线：冬日战壕 v5 — 写实建筑与多树种冬林 2.5D 微缩沙盘红警 RTS：大幅降低难度、支持一键本地存盘/读档与退出、写实木屋砖房苏式公寓与 6 种积雪云杉冬桦树。" />
+  <meta name="description" content="红色前线：冬日战壕 v5 — 写实建筑与多树种冬林 2.5D 微缩沙盘红警 RTS：支持单指拖地图/方向键移动、醒目底部武器制造栏、大幅降低难度、本地存盘/读档与退出。" />
   <meta property="og:title" content="红色前线：冬日战壕 v5 — 写实冬日立体沙盘 RTS" />
   <meta property="og:image" content="./cover.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -124,7 +124,7 @@
       <button id="btn-mute" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition cursor-pointer" title="战术音效开关">🔊</button>
       <button id="btn-exit" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--background)] border border-[var(--border)] hover:border-red-500 text-red-400 transition cursor-pointer" title="保存并退出至主菜单">🚪 退出</button>
       <button id="btn-help" class="px-2 py-1 rounded text-xs bg-[var(--background)] border border-[var(--border)] hover:border-red-500 transition hidden sm:inline-block cursor-pointer" title="指南">指南</button>
-      <button id="btn-sidebar-toggle" class="md:hidden px-2 py-1 rounded text-xs bg-red-600 text-white font-semibold cursor-pointer">指挥台</button>
+      <button id="btn-sidebar-toggle" class="md:hidden px-2.5 py-1 rounded text-xs bg-gradient-to-b from-amber-500 to-red-600 text-white font-black border border-amber-300 shadow-lg cursor-pointer">🏭 造武器</button>
     </div>
   </header>
 
@@ -141,8 +141,11 @@
           <button data-mode="select" id="mode-select" class="ra-btn-active px-2.5 py-1.5 rounded text-xs font-semibold bg-neutral-900/85 text-neutral-100 border border-white/15 backdrop-blur transition shadow cursor-pointer">
             ✦ 指挥 <span class="opacity-70 hidden sm:inline">(Esc)</span>
           </button>
+          <button data-mode="pan" id="mode-pan" class="px-2.5 py-1.5 rounded text-xs font-bold bg-sky-950/90 text-sky-100 border border-sky-400/60 backdrop-blur hover:border-sky-300 transition shadow cursor-pointer" title="开启后左键或单指按住地图任意拖动视野 (M)">
+            ✋ 移地图 <span class="opacity-75 hidden sm:inline">(M)</span>
+          </button>
           <button data-mode="attack" id="mode-attack" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-neutral-900/85 text-neutral-100 border border-white/15 backdrop-blur hover:border-red-400 transition shadow cursor-pointer">
-            ⚔ 攻击移动 <span class="opacity-70 hidden sm:inline">(Q)</span>
+            ⚔ 攻击 <span class="opacity-70 hidden sm:inline">(Q)</span>
           </button>
           <button data-mode="trench" id="mode-trench" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-neutral-900/85 text-neutral-100 border border-white/15 backdrop-blur hover:border-sky-400 transition shadow cursor-pointer">
             ⛏ 挖战壕 <span class="opacity-70 hidden sm:inline">(T)</span>
@@ -226,76 +229,146 @@
         </div>
       </div>
 
-      <!-- Bottom-left EVA Radio Feed -->
-      <div id="eva-feed" class="absolute bottom-16 sm:bottom-3 left-2.5 w-64 sm:w-80 flex flex-col gap-1 pointer-events-none z-10"></div>
+      <!-- Bottom-left EVA Radio Feed (positioned above quick dock & D-pad) -->
+      <div id="eva-feed" class="absolute bottom-56 sm:bottom-44 left-2.5 w-60 sm:w-72 flex flex-col gap-1 pointer-events-none z-10"></div>
 
-      <!-- Bottom-right Selection Bar & Sky Powers -->
-      <div class="absolute bottom-2.5 left-2.5 right-2.5 sm:left-auto sm:right-2.5 flex flex-wrap items-end justify-between sm:justify-end gap-2 pointer-events-none z-10">
-        <div id="selection-panel" class="hidden pointer-events-auto px-3 py-1.5 rounded-lg bg-neutral-950/90 text-white border border-white/15 backdrop-blur shadow-lg flex items-center gap-2.5 text-xs">
-          <div class="flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-sky-400 shadow"></span>
-            <span id="sel-summary" class="font-semibold">已选 0 单位</span>
+      <!-- Bottom-Left On-Screen Map Navigation D-Pad -->
+      <div class="absolute bottom-28 sm:bottom-20 left-2.5 z-10 pointer-events-auto select-none" title="按住方向键移动地图视野">
+        <div class="grid grid-cols-3 gap-0.5 p-1 rounded-xl bg-neutral-950/80 border border-sky-400/35 backdrop-blur shadow-lg">
+          <div></div>
+          <button data-pan="up" class="w-7 h-7 rounded bg-slate-800/90 hover:bg-sky-600 active:bg-sky-500 text-white text-xs font-black flex items-center justify-center cursor-pointer">▲</button>
+          <div></div>
+          <button data-pan="left" class="w-7 h-7 rounded bg-slate-800/90 hover:bg-sky-600 active:bg-sky-500 text-white text-xs font-black flex items-center justify-center cursor-pointer">◄</button>
+          <button id="btn-dpad-home" class="w-7 h-7 rounded bg-red-900/90 hover:bg-red-600 text-amber-200 text-xs font-black flex items-center justify-center cursor-pointer" title="回到红军基地">⌂</button>
+          <button data-pan="right" class="w-7 h-7 rounded bg-slate-800/90 hover:bg-sky-600 active:bg-sky-500 text-white text-xs font-black flex items-center justify-center cursor-pointer">►</button>
+          <div></div>
+          <button data-pan="down" class="w-7 h-7 rounded bg-slate-800/90 hover:bg-sky-600 active:bg-sky-500 text-white text-xs font-black flex items-center justify-center cursor-pointer">▼</button>
+          <div></div>
+        </div>
+      </div>
+
+      <!-- Bottom Bar: ALWAYS-VISIBLE QUICK WEAPON MANUFACTURING DOCK + Selection + Sky Powers -->
+      <div class="absolute bottom-2 left-2 right-2 flex flex-wrap items-end justify-between gap-1.5 pointer-events-none z-10">
+        <!-- Prominent Quick Weapon Manufacturing Dock -->
+        <div id="weapon-dock" class="pointer-events-auto flex items-center gap-1 bg-neutral-950/92 text-white border-2 border-amber-500/75 backdrop-blur p-1 rounded-xl shadow-2xl max-w-full overflow-x-auto tactical-scroll">
+          <div class="shrink-0 px-2 py-1 rounded-lg bg-gradient-to-b from-red-600 to-red-900 border border-amber-300/60 text-center leading-tight">
+            <div class="text-[11px] font-black text-amber-200">🏭 武器制造</div>
+            <div class="text-[9px] text-red-100/90">点击即造</div>
           </div>
-          <div class="h-3.5 w-px bg-white/15"></div>
-          <button id="btn-sel-trench" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition cursor-pointer">找掩体/进壕</button>
-          <button id="btn-sel-stop" class="px-2 py-0.5 rounded bg-neutral-800 border border-white/15 hover:border-red-400 transition cursor-pointer" title="原地驻守 (X)">驻守</button>
+
+          <button data-qbuild="conscript" class="relative shrink-0 px-2 py-1 rounded-lg bg-slate-800/95 hover:bg-red-900/60 border border-amber-400/40 hover:border-amber-300 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-white leading-tight">🪖 动员兵</div>
+            <div class="text-[10px] font-mono font-bold text-amber-400">$100</div>
+            <span id="qd-cnt-conscript" class="hidden absolute -top-1 -right-1 px-1 rounded bg-red-600 text-white text-[10px] font-mono font-black">×1</span>
+          </button>
+
+          <button data-qbuild="rocket" class="relative shrink-0 px-2 py-1 rounded-lg bg-slate-800/95 hover:bg-red-900/60 border border-amber-400/40 hover:border-amber-300 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-white leading-tight">🚀 火箭兵</div>
+            <div class="text-[10px] font-mono font-bold text-amber-400">$200</div>
+            <span id="qd-cnt-rocket" class="hidden absolute -top-1 -right-1 px-1 rounded bg-red-600 text-white text-[10px] font-mono font-black">×1</span>
+          </button>
+
+          <button data-qbuild="medic" class="relative shrink-0 px-2 py-1 rounded-lg bg-slate-800/95 hover:bg-emerald-900/60 border border-emerald-400/40 hover:border-emerald-300 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-white leading-tight">✚ 医疗兵</div>
+            <div class="text-[10px] font-mono font-bold text-amber-400">$140</div>
+            <span id="qd-cnt-medic" class="hidden absolute -top-1 -right-1 px-1 rounded bg-red-600 text-white text-[10px] font-mono font-black">×1</span>
+          </button>
+
+          <button data-qbuild="rhino" class="relative shrink-0 px-2 py-1 rounded-lg bg-slate-800/95 hover:bg-red-900/60 border border-amber-400/50 hover:border-amber-300 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-white leading-tight">🛡 犀牛坦克</div>
+            <div id="qd-rhino-sub" class="text-[10px] font-mono font-bold text-amber-400">先建车厂</div>
+            <span id="qd-cnt-rhino" class="hidden absolute -top-1 -right-1 px-1 rounded bg-red-600 text-white text-[10px] font-mono font-black">×1</span>
+          </button>
+
+          <button data-qbuild="v3" class="relative shrink-0 px-2 py-1 rounded-lg bg-slate-800/95 hover:bg-red-900/60 border border-amber-400/50 hover:border-amber-300 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-white leading-tight">🎯 V3火箭</div>
+            <div id="qd-v3-sub" class="text-[10px] font-mono font-bold text-amber-400">先建车厂</div>
+            <span id="qd-cnt-v3" class="hidden absolute -top-1 -right-1 px-1 rounded bg-red-600 text-white text-[10px] font-mono font-black">×1</span>
+          </button>
+
+          <button data-qbuild="tesla_coil" class="shrink-0 px-2 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-800/80 border border-sky-400/55 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-sky-100 leading-tight">⚡ 磁暴塔</div>
+            <div class="text-[10px] font-mono font-bold text-amber-400">$700</div>
+          </button>
+
+          <button data-qbuild="open_all" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-orange-600 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black text-xs shadow cursor-pointer" title="展开完整武器、建筑与防塔制造面板">
+            🏭 更多
+          </button>
         </div>
 
-        <div class="pointer-events-auto flex items-center gap-1.5 bg-neutral-950/90 text-white border border-white/15 backdrop-blur p-1.5 rounded-lg shadow-lg">
-          <button id="power-para" class="relative overflow-hidden px-2.5 py-1.5 rounded border border-white/15 bg-neutral-900 hover:border-sky-400 transition text-left flex items-center gap-1.5 text-xs cursor-pointer" title="空降 3动员兵 + 1医疗兵 + 1战壕工兵">
-            <div id="cd-para" class="absolute inset-0 bg-sky-500/30 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
-            <span class="relative z-10">🪂</span>
-            <div class="relative z-10 leading-tight">
-              <div class="font-bold">空降小队</div>
-              <div id="txt-para" class="text-neutral-400 font-mono">就绪</div>
+        <div class="flex flex-wrap items-end justify-end gap-1.5 pointer-events-none ml-auto">
+          <div id="selection-panel" class="hidden pointer-events-auto px-2.5 py-1 rounded-lg bg-neutral-950/90 text-white border border-white/15 backdrop-blur shadow-lg flex items-center gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400 shadow"></span>
+              <span id="sel-summary" class="font-semibold">已选 0 单位</span>
             </div>
-          </button>
+            <div class="h-3.5 w-px bg-white/15"></div>
+            <button id="btn-sel-trench" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition cursor-pointer">进壕</button>
+            <button id="btn-sel-stop" class="px-2 py-0.5 rounded bg-neutral-800 border border-white/15 hover:border-red-400 transition cursor-pointer" title="原地驻守 (X)">驻守</button>
+          </div>
 
-          <button id="power-airstrike" class="relative overflow-hidden px-2.5 py-1.5 rounded border border-white/15 bg-neutral-900 hover:border-amber-400 transition text-left flex items-center gap-1.5 text-xs cursor-pointer" title="米格三机编队地毯式重炮轰炸（可炸塌房屋、引爆油污！）">
-            <div id="cd-airstrike" class="absolute inset-0 bg-amber-500/30 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
-            <span class="relative z-10">✈</span>
-            <div class="relative z-10 leading-tight">
-              <div class="font-bold">米格轰炸</div>
-              <div id="txt-airstrike" class="text-neutral-400 font-mono">就绪</div>
-            </div>
-          </button>
+          <div class="pointer-events-auto flex items-center gap-1 bg-neutral-950/90 text-white border border-white/15 backdrop-blur p-1 rounded-xl shadow-lg">
+            <button id="power-para" class="relative overflow-hidden px-2 py-1 rounded-lg border border-white/15 bg-neutral-900 hover:border-sky-400 transition text-left flex items-center gap-1 text-xs cursor-pointer" title="空降 3动员兵 + 1医疗兵 + 1战壕工兵">
+              <div id="cd-para" class="absolute inset-0 bg-sky-500/30 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
+              <span class="relative z-10">🪂</span>
+              <div class="relative z-10 leading-tight">
+                <div class="font-bold text-[11px]">空降</div>
+                <div id="txt-para" class="text-[10px] text-neutral-400 font-mono">就绪</div>
+              </div>
+            </button>
 
-          <button id="power-iron" class="relative overflow-hidden px-2.5 py-1.5 rounded border border-white/15 bg-neutral-900 hover:border-fuchsia-400 transition text-left flex items-center gap-1.5 text-xs cursor-pointer" title="铁幕狂潮：10秒无敌 + 震慑敌军溃逃！">
-            <div id="cd-iron" class="absolute inset-0 bg-fuchsia-500/30 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
-            <span class="relative z-10">🛡</span>
-            <div class="relative z-10 leading-tight">
-              <div class="font-bold">铁幕狂潮</div>
-              <div id="txt-iron" class="text-neutral-400 font-mono">就绪</div>
-            </div>
-          </button>
+            <button id="power-airstrike" class="relative overflow-hidden px-2 py-1 rounded-lg border border-white/15 bg-neutral-900 hover:border-amber-400 transition text-left flex items-center gap-1 text-xs cursor-pointer" title="米格三机编队地毯式重炮轰炸（可炸塌房屋、引爆油污！）">
+              <div id="cd-airstrike" class="absolute inset-0 bg-amber-500/30 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
+              <span class="relative z-10">✈</span>
+              <div class="relative z-10 leading-tight">
+                <div class="font-bold text-[11px]">轰炸</div>
+                <div id="txt-airstrike" class="text-[10px] text-neutral-400 font-mono">就绪</div>
+              </div>
+            </button>
+
+            <button id="power-iron" class="relative overflow-hidden px-2 py-1 rounded-lg border border-white/15 bg-neutral-900 hover:border-fuchsia-400 transition text-left flex items-center gap-1 text-xs cursor-pointer" title="铁幕狂潮：10秒无敌 + 震慑敌军溃逃！">
+              <div id="cd-iron" class="absolute inset-0 bg-fuchsia-500/30 origin-left pointer-events-none" style="transform: scaleX(0)"></div>
+              <span class="relative z-10">🛡</span>
+              <div class="relative z-10 leading-tight">
+                <div class="font-bold text-[11px]">铁幕</div>
+                <div id="txt-iron" class="text-[10px] text-neutral-400 font-mono">就绪</div>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
     </main>
 
-    <!-- RIGHT: RED ALERT COMMAND SIDEBAR -->
-    <aside id="command-sidebar" class="fixed md:static inset-y-12 right-0 w-[296px] shrink-0 bg-[var(--card)] border-l border-[var(--border)] flex flex-col z-30 transform translate-x-full md:translate-x-0 transition-transform duration-200 shadow-2xl md:shadow-none">
+    <!-- RIGHT: RED ALERT WEAPON & COMMAND SIDEBAR -->
+    <aside id="command-sidebar" class="fixed md:static inset-y-12 right-0 w-[304px] shrink-0 bg-[var(--card)] border-l border-[var(--border)] flex flex-col z-30 transform translate-x-full md:translate-x-0 transition-transform duration-200 shadow-2xl md:shadow-none">
       <div class="p-2.5 border-b border-[var(--border)] bg-[var(--sidebar)]">
         <div class="flex items-center justify-between text-xs mb-1.5">
           <span class="font-bold tracking-wide flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-            冬日战区航拍雷达
+            冬日战区航拍雷达（点击跳图）
           </span>
-          <span class="font-mono text-sky-400">SAT-45°</span>
+          <button id="btn-sidebar-close" class="md:hidden px-2 py-0.5 rounded bg-slate-800 border border-white/20 text-xs text-white font-bold cursor-pointer">✕ 收起</button>
         </div>
         <div class="relative rounded overflow-hidden border border-[var(--border)] bg-slate-900 shadow-inner">
           <canvas id="minimap" width="272" height="170" class="w-full h-auto cursor-pointer"></canvas>
         </div>
       </div>
 
-      <div class="grid grid-cols-3 border-b border-[var(--border)] text-xs font-bold">
-        <button data-tab="units" class="sidebar-tab py-2.5 border-b-2 border-red-600 text-red-500 bg-[var(--background)]/50 transition cursor-pointer">⚔ 造兵</button>
-        <button data-tab="buildings" class="sidebar-tab py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">🏭 建筑</button>
-        <button data-tab="fortifications" class="sidebar-tab py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">⛏ 战壕</button>
+      <!-- High-Contrast Weapon Manufacturing Center Banner -->
+      <div class="px-3 py-2 bg-gradient-to-r from-red-900/90 via-red-800/80 to-amber-900/80 border-b border-amber-400/50 flex items-center justify-between text-white">
+        <span class="text-xs font-black tracking-wide">🏭 武器与部队制造中心</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-amber-300 border border-amber-400/40">点击卡片即造</span>
       </div>
 
-      <div id="queue-bar" class="hidden px-2.5 py-1.5 border-b border-[var(--border)] bg-[var(--background)]/70 text-xs flex items-center justify-between gap-2">
-        <span id="queue-label" class="truncate font-semibold">正在生产...</span>
-        <span id="queue-pct" class="font-mono text-red-500 font-bold">0%</span>
+      <div class="grid grid-cols-3 border-b border-[var(--border)] text-xs bg-slate-950/70">
+        <button data-tab="units" class="sidebar-tab py-2.5 border-b-2 border-amber-400 text-amber-300 bg-gradient-to-b from-red-900/60 to-red-950/60 font-black transition cursor-pointer">⚔ 造兵/坦克</button>
+        <button data-tab="buildings" class="sidebar-tab py-2.5 border-b-2 border-transparent text-slate-300 hover:text-white hover:bg-white/5 font-bold transition cursor-pointer">🏭 建筑/车厂</button>
+        <button data-tab="fortifications" class="sidebar-tab py-2.5 border-b-2 border-transparent text-slate-300 hover:text-white hover:bg-white/5 font-bold transition cursor-pointer">⛏ 战壕/炮塔</button>
+      </div>
+
+      <div id="queue-bar" class="hidden px-2.5 py-1.5 border-b border-amber-500/40 bg-red-950/50 text-xs flex items-center justify-between gap-2">
+        <span id="queue-label" class="truncate font-bold text-amber-200">正在生产...</span>
+        <span id="queue-pct" class="font-mono text-amber-400 font-black">0%</span>
       </div>
 
       <div id="sidebar-grid" class="flex-1 overflow-y-auto tactical-scroll p-2.5 grid grid-cols-2 gap-2 content-start"></div>
@@ -1598,10 +1671,12 @@
     toolMode = mode;
     if (mode !== 'place_building') placingBuildingType = null;
     pointer.trenchPath = [];
+    canvas.style.cursor = mode === 'pan' ? 'grab' : 'crosshair';
     document.querySelectorAll('[data-mode]').forEach(btn => btn.classList.toggle('ra-btn-active', btn.dataset.mode === mode));
     const banner = document.getElementById('tool-banner'), bannerTxt = document.getElementById('tool-banner-text');
     const tCost = hasDoc('rapid_trench') ? 24 : 35;
     if (bannerMsg) { bannerTxt.textContent = bannerMsg; banner.classList.remove('hidden'); }
+    else if (mode === 'pan') { bannerTxt.textContent = '✋ 拖地图模式：左键或单指按住雪地任意拖动浏览战场（再点退出）'; banner.classList.remove('hidden'); }
     else if (mode === 'trench') { bannerTxt.textContent = `⛏ 挖战壕：在雪地上按住左键拖拽画出之字形战壕线（$${tCost}/节）`; banner.classList.remove('hidden'); }
     else if (mode === 'wire') { bannerTxt.textContent = '⛓ 铁丝网：拖拽铺设阻绝铁丝网（$20/节）'; banner.classList.remove('hidden'); }
     else if (mode === 'attack') { bannerTxt.textContent = '⚔ 攻击移动：左键点击战场，部队沿途自动寻掩体交火'; banner.classList.remove('hidden'); }
@@ -1612,17 +1687,23 @@
     const def = BUILDING_DEFS[type];
     if (state.factions.red.credits < def.cost) { pushEva(`军费不足！建造 ${def.name} 需要 $${def.cost}`, 'warn'); SFX.ui(210, 0.11); return; }
     placingBuildingType = type;
-    setToolMode('place_building', `🏭 部署 ${def.name} ($${def.cost})：左键放置，右键取消`);
+    setToolMode('place_building', `🏭 部署 ${def.name} ($${def.cost})：点击绿/蓝区放置，右键取消`);
+    document.getElementById('command-sidebar').classList.add('translate-x-full');
     SFX.ui(540, 0.06);
   }
 
   function queueUnit(type) {
     const def = UNIT_DEFS[type];
     if (!hasBuilding(state, 'red', def.req) || (def.req2 && !hasBuilding(state, 'red', def.req2))) {
-      const needName = !hasBuilding(state, 'red', def.req) ? BUILDING_DEFS[def.req].name : BUILDING_DEFS[def.req2].name;
-      pushEva(`需先建造【${needName}】方可生产 ${def.name}`, 'warn'); SFX.ui(210, 0.1); return;
+      const missingType = !hasBuilding(state, 'red', def.req) ? def.req : def.req2;
+      const needName = BUILDING_DEFS[missingType].name;
+      pushEva(`需先建造【${needName}】方可制造 ${def.name}，已自动为您切至建造！`, 'warn');
+      SFX.ui(260, 0.1);
+      switchSidebarTab('buildings');
+      if (state.factions.red.credits >= BUILDING_DEFS[missingType].cost) startPlaceBuilding(missingType);
+      return;
     }
-    if (state.factions.red.credits < def.cost) { pushEva(`军费不足！训练 ${def.name} 需要 $${def.cost}`, 'warn'); SFX.ui(210, 0.1); return; }
+    if (state.factions.red.credits < def.cost) { pushEva(`军费不足！制造 ${def.name} 需要 $${def.cost}`, 'warn'); SFX.ui(210, 0.1); return; }
     if (state.factions.red.unitQueue.length >= 12) { pushEva('生产队列已满（最多 12 个）', 'warn'); return; }
     state.factions.red.credits -= def.cost;
     state.factions.red.unitQueue.push({ type, progress: 0, total: def.buildTime });
@@ -1646,22 +1727,29 @@
         const pct = activeJob ? Math.min(100, (activeJob.progress / activeJob.total) * 100) : 0;
 
         const btn = document.createElement('button');
-        btn.className = `relative overflow-hidden text-left p-2 rounded-lg border transition flex flex-col justify-between min-h-[84px] ${
-          !unlocked ? 'opacity-45 border-[var(--border)] bg-[var(--background)] cursor-not-allowed'
-          : 'border-[var(--border)] bg-[var(--background)] hover:border-red-500 cursor-pointer'
+        btn.className = `relative overflow-hidden text-left p-2 rounded-lg border-2 transition flex flex-col justify-between min-h-[92px] shadow-sm ${
+          !unlocked ? 'opacity-65 border-slate-700 bg-slate-900/70 hover:border-amber-500/60 cursor-pointer'
+          : affordable ? 'border-amber-500/65 bg-gradient-to-b from-slate-800/95 to-slate-900 hover:border-amber-300 hover:shadow-amber-500/20 cursor-pointer'
+          : 'border-slate-700 bg-slate-900/90 hover:border-red-500 cursor-pointer'
         }`;
         const thumbUrl = getSidebarThumbUrl('unit', def.id);
+        const ctaTag = !unlocked
+          ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px] font-bold">先建${!hasBuilding(state, 'red', def.req) ? BUILDING_DEFS[def.req].name.slice(0, 3) : BUILDING_DEFS[def.req2].name.slice(0, 3)}</span>`
+          : `<span class="px-1.5 py-0.5 rounded ${affordable ? 'bg-gradient-to-r from-red-600 to-amber-600 text-white' : 'bg-slate-800 text-slate-400'} text-[10px] font-black">+ 制造</span>`;
         btn.innerHTML = `
-          <div data-prog="${def.id}" class="absolute inset-0 bg-red-600/25 pointer-events-none transition-all duration-100" style="width:${pct}%"></div>
+          <div data-prog="${def.id}" class="absolute inset-0 bg-red-600/30 pointer-events-none transition-all duration-100" style="width:${pct}%"></div>
           <div class="relative z-10 flex items-center justify-between gap-1">
             <img class="unit-thumb" src="${thumbUrl}" width="44" height="34" alt="" />
-            <span class="text-xs font-mono font-bold ${affordable ? 'text-amber-500' : 'text-red-400'}">$${def.cost}</span>
+            <span class="text-xs font-mono font-black ${affordable ? 'text-amber-400' : 'text-red-400'}">$${def.cost}</span>
           </div>
-          <div class="relative z-10 mt-1.5">
-            <div class="font-bold text-xs leading-tight">${def.name}</div>
-            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${unlocked ? def.tag : '需 ' + (!hasBuilding(state, 'red', def.req) ? BUILDING_DEFS[def.req].name : BUILDING_DEFS[def.req2].name)}</div>
+          <div class="relative z-10 mt-1.5 flex items-end justify-between gap-1">
+            <div class="min-w-0">
+              <div class="font-black text-xs text-white leading-tight truncate">${def.name}</div>
+              <div class="text-[11px] text-slate-400 truncate mt-0.5">${def.tag}</div>
+            </div>
+            ${ctaTag}
           </div>
-          ${qCount > 0 ? `<span class="absolute top-1 right-1 z-20 px-1.5 py-0.5 rounded bg-red-600 text-white font-mono text-xs font-bold leading-none shadow">×${qCount}</span>` : ''}
+          ${qCount > 0 ? `<span class="absolute top-1 right-1 z-20 px-1.5 py-0.5 rounded bg-red-600 text-white font-mono text-xs font-black leading-none shadow border border-amber-300/60">×${qCount}</span>` : ''}
         `;
         btn.addEventListener('mouseenter', () => { document.getElementById('sidebar-tip').textContent = `${def.name}：${def.desc}`; });
         btn.addEventListener('click', () => { SFX.init(); queueUnit(def.id); });
@@ -1672,18 +1760,23 @@
         const affordable = credits >= def.cost;
         const isSel = toolMode === 'place_building' && placingBuildingType === def.id;
         const btn = document.createElement('button');
-        btn.className = `text-left p-2 rounded-lg border transition flex flex-col justify-between min-h-[84px] cursor-pointer ${
-          isSel ? 'border-red-500 bg-red-600/15 ring-1 ring-red-500' : 'border-[var(--border)] bg-[var(--background)] hover:border-red-500'
+        btn.className = `text-left p-2 rounded-lg border-2 transition flex flex-col justify-between min-h-[92px] cursor-pointer shadow-sm ${
+          isSel ? 'border-amber-400 bg-red-900/40 ring-1 ring-amber-400'
+          : affordable ? 'border-amber-500/60 bg-gradient-to-b from-slate-800/95 to-slate-900 hover:border-amber-300'
+          : 'border-slate-700 bg-slate-900/90 hover:border-red-500'
         }`;
         const thumbUrl = getSidebarThumbUrl('building', def.id);
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-1">
             <img class="unit-thumb" src="${thumbUrl}" width="44" height="34" alt="" />
-            <span class="text-xs font-mono font-bold ${affordable ? 'text-amber-500' : 'text-red-400'}">$${def.cost}</span>
+            <span class="text-xs font-mono font-black ${affordable ? 'text-amber-400' : 'text-red-400'}">$${def.cost}</span>
           </div>
-          <div class="mt-1.5">
-            <div class="font-bold text-xs leading-tight">${def.name}</div>
-            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${def.tag}</div>
+          <div class="mt-1.5 flex items-end justify-between gap-1">
+            <div class="min-w-0">
+              <div class="font-black text-xs text-white leading-tight truncate">${def.name}</div>
+              <div class="text-[11px] text-slate-400 truncate mt-0.5">${def.tag}</div>
+            </div>
+            <span class="px-1.5 py-0.5 rounded ${affordable ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'} text-[10px] font-black">建造</span>
           </div>
         `;
         btn.addEventListener('mouseenter', () => { document.getElementById('sidebar-tip').textContent = `${def.name}：${def.desc}`; });
@@ -1698,23 +1791,33 @@
                        (item.id === 'wire_draw' && toolMode === 'wire') ||
                        (toolMode === 'place_building' && placingBuildingType === item.id);
         const btn = document.createElement('button');
-        btn.className = `text-left p-2 rounded-lg border transition flex flex-col justify-between min-h-[86px] cursor-pointer ${
-          active ? 'border-sky-400 bg-sky-500/15 ring-1 ring-sky-400' : 'border-[var(--border)] bg-[var(--background)] hover:border-sky-400'
+        btn.className = `text-left p-2 rounded-lg border-2 transition flex flex-col justify-between min-h-[92px] cursor-pointer shadow-sm ${
+          active ? 'border-sky-400 bg-sky-900/40 ring-1 ring-sky-400'
+          : affordable ? 'border-sky-500/55 bg-gradient-to-b from-slate-800/95 to-slate-900 hover:border-sky-300'
+          : 'border-slate-700 bg-slate-900/90 hover:border-sky-400'
         }`;
         const kind = (item.id === 'pillbox' || item.id === 'tesla_coil') ? 'building' : 'fort';
         const thumbUrl = getSidebarThumbUrl(kind, item.id);
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-1">
             <img class="unit-thumb" src="${thumbUrl}" width="44" height="34" alt="" />
-            <span class="text-xs font-mono font-bold ${affordable ? 'text-amber-500' : 'text-red-400'}">$${realCost}</span>
+            <span class="text-xs font-mono font-black ${affordable ? 'text-amber-400' : 'text-red-400'}">$${realCost}</span>
           </div>
-          <div class="mt-1.5">
-            <div class="font-bold text-xs leading-tight">${item.name}</div>
-            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${item.id === 'trench_draw' && hasDoc('rapid_trench') ? '$24/节·速掘' : item.tag}</div>
+          <div class="mt-1.5 flex items-end justify-between gap-1">
+            <div class="min-w-0">
+              <div class="font-black text-xs text-white leading-tight truncate">${item.name}</div>
+              <div class="text-[11px] text-slate-400 truncate mt-0.5">${item.id === 'trench_draw' && hasDoc('rapid_trench') ? '$24/节·速掘' : item.tag}</div>
+            </div>
+            <span class="px-1.5 py-0.5 rounded ${affordable ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-400'} text-[10px] font-black">部署</span>
           </div>
         `;
         btn.addEventListener('mouseenter', () => { document.getElementById('sidebar-tip').textContent = `${item.name}：${item.desc}`; });
-        btn.addEventListener('click', () => { SFX.init(); item.action(); renderSidebarCards(); });
+        btn.addEventListener('click', () => {
+          SFX.init();
+          item.action();
+          document.getElementById('command-sidebar').classList.add('translate-x-full');
+          renderSidebarCards();
+        });
         grid.appendChild(btn);
       });
     }
@@ -3110,7 +3213,7 @@
     ctx.fillStyle = vig; ctx.fillRect(0, 0, viewW, viewH);
 
     if (screenFlash > 0.01) { ctx.globalAlpha = screenFlash; ctx.fillStyle = screenFlashColor; ctx.fillRect(0, 0, viewW, viewH); ctx.globalAlpha = 1; }
-    if (pointer.down && pointer.dragging && pointer.button === 0 && toolMode === 'select') {
+    if (pointer.down && pointer.dragging && !pointer.panning && pointer.pointerType !== 'touch' && pointer.button === 0 && toolMode === 'select') {
       const rx = Math.min(pointer.startScreenX, pointer.screenX), ry = Math.min(pointer.startScreenY, pointer.screenY);
       const rw = Math.abs(pointer.screenX - pointer.startScreenX), rh = Math.abs(pointer.screenY - pointer.startScreenY);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.16)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
@@ -3932,6 +4035,22 @@
         el.style.width = (activeJob && el.dataset.prog === activeJob.type) ? `${Math.min(100, (activeJob.progress / activeJob.total) * 100)}%` : '0%';
       });
     }
+    // Sync Always-Visible Quick Weapon Dock
+    const hasFac = hasBuilding(state, 'red', 'factory');
+    const qCounts = {};
+    for (const q of red.unitQueue) qCounts[q.type] = (qCounts[q.type] || 0) + 1;
+    const rhinoSub = document.getElementById('qd-rhino-sub');
+    const v3Sub = document.getElementById('qd-v3-sub');
+    if (rhinoSub) setText(rhinoSub, hasFac ? '$450' : '先建车厂');
+    if (v3Sub) setText(v3Sub, hasFac ? '$650' : '先建车厂');
+    for (const id of ['conscript', 'rocket', 'medic', 'rhino', 'v3']) {
+      const badge = document.getElementById('qd-cnt-' + id);
+      if (badge) {
+        const c = qCounts[id] || 0;
+        if (c > 0) { badge.classList.remove('hidden'); setText(badge, `×${c}`); }
+        else badge.classList.add('hidden');
+      }
+    }
   }
 
   function issueCommandAt(wx, wy, forceAttack = false) {
@@ -3970,16 +4089,32 @@
     SFX.ui(540, 0.045);
   }
 
+  const activePointers = new Map();
+  let pinchState = null;
+
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
     SFX.init();
     const rect = canvas.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top, w = screenToWorld(sx, sy);
+    activePointers.set(e.pointerId, { x: sx, y: sy, type: e.pointerType });
+
+    // Two-finger pinch zoom & pan on touchscreens!
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+      pinchState = { dist: Math.max(10, dist), midX, midY };
+      pointer.down = false; pointer.dragging = false; pointer.panning = true;
+      return;
+    }
+
     pointer.screenX = sx; pointer.screenY = sy; pointer.worldX = w.x; pointer.worldY = w.y;
     pointer.startScreenX = sx; pointer.startScreenY = sy; pointer.startWorldX = w.x; pointer.startWorldY = w.y;
-    pointer.down = true; pointer.button = e.button; pointer.dragging = false;
+    pointer.down = true; pointer.button = e.button; pointer.dragging = false; pointer.pointerType = e.pointerType;
+    pointer.shiftPan = !!(e.shiftKey || toolMode === 'pan');
 
-    if (e.button === 2) { if (toolMode !== 'select') { setToolMode('select'); renderSidebarCards(); pointer.down = false; return; } pointer.panning = false; return; }
-    if (e.button === 1) { pointer.panning = true; return; }
+    if (e.button === 2) { if (toolMode !== 'select' && toolMode !== 'pan') { setToolMode('select'); renderSidebarCards(); pointer.down = false; return; } pointer.panning = false; return; }
+    if (e.button === 1 || toolMode === 'pan' || e.shiftKey) { pointer.panning = true; return; }
 
     if (toolMode === 'place_building' && placingBuildingType) {
       const def = BUILDING_DEFS[placingBuildingType];
@@ -3997,13 +4132,38 @@
 
   window.addEventListener('pointermove', e => {
     const rect = canvas.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: sx, y: sy, type: e.pointerType });
+      if (activePointers.size === 2 && pinchState) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+        const before = screenToWorld(pinchState.midX, pinchState.midY);
+        cam.zoom = Math.max(0.58, Math.min(1.85, cam.zoom * (dist / pinchState.dist)));
+        cam.x = before.x - midX / cam.zoom;
+        cam.y = before.y - midY / (cam.zoom * ISO_Y);
+        clampCamera();
+        pinchState.dist = dist; pinchState.midX = midX; pinchState.midY = midY;
+        return;
+      }
+    }
+
     const dx = sx - pointer.screenX, dy = sy - pointer.screenY;
     pointer.screenX = sx; pointer.screenY = sy;
     const w = screenToWorld(sx, sy); pointer.worldX = w.x; pointer.worldY = w.y;
     if (!pointer.down) return;
     const totalDist = Math.hypot(sx - pointer.startScreenX, sy - pointer.startScreenY);
     if (totalDist > 7) pointer.dragging = true;
-    if (pointer.button === 1 || (pointer.button === 2 && totalDist > 10)) { pointer.panning = true; cam.x -= dx / cam.zoom; cam.y -= dy / (cam.zoom * ISO_Y); clampCamera(); return; }
+
+    // Smooth map panning: Pan mode / Shift+LeftDrag / Touch 1-finger drag / Middle-drag / Right-drag!
+    const isTouchPan = pointer.pointerType === 'touch' && toolMode === 'select' && totalDist > 8;
+    if (pointer.button === 1 || (pointer.button === 2 && totalDist > 10) || (pointer.button === 0 && (pointer.shiftPan || isTouchPan))) {
+      pointer.panning = true;
+      cam.x -= dx / cam.zoom;
+      cam.y -= dy / (cam.zoom * ISO_Y);
+      clampCamera();
+      return;
+    }
     if (pointer.button === 0 && (toolMode === 'trench' || toolMode === 'wire')) {
       const spacing = toolMode === 'trench' ? 40 : 28, last = pointer.trenchPath[pointer.trenchPath.length - 1];
       if (!last || Math.hypot(w.x - last.x, w.y - last.y) >= spacing) {
@@ -4013,10 +4173,12 @@
   });
 
   window.addEventListener('pointerup', e => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinchState = null;
     if (!pointer.down) return;
     const rect = canvas.getBoundingClientRect(), w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
     if (pointer.button === 2) { if (!pointer.panning) issueCommandAt(w.x, w.y, false); }
-    else if (pointer.button === 0) {
+    else if (pointer.button === 0 && !pointer.panning) {
       if (toolMode === 'trench' || toolMode === 'wire') {
         const unitCost = toolMode === 'trench' ? (hasDoc('rapid_trench') ? 24 : 35) : 20, validPts = pointer.trenchPath.filter(p => p.valid);
         if (validPts.length > 0) {
@@ -4038,13 +4200,13 @@
         } else pushEva('战壕需挖在己方领土内，或派【战壕工兵】前往前线就地开挖！', 'warn');
         pointer.trenchPath = [];
       } else if (toolMode === 'select') {
-        if (pointer.dragging) {
+        if (pointer.dragging && pointer.pointerType !== 'touch') {
           const minX = Math.min(pointer.startWorldX, w.x), maxX = Math.max(pointer.startWorldX, w.x);
           const minY = Math.min(pointer.startWorldY, w.y), maxY = Math.max(pointer.startWorldY, w.y);
           for (const u of state.units) u.selected = u.faction === 'red' && !u.wounded && u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY;
         } else {
           let clicked = null;
-          for (const u of state.units) if (u.faction === 'red' && !u.wounded && Math.hypot(u.x - w.x, u.y - w.y) <= u.radius + 12) { clicked = u; break; }
+          for (const u of state.units) if (u.faction === 'red' && !u.wounded && Math.hypot(u.x - w.x, u.y - w.y) <= u.radius + 14) { clicked = u; break; }
           if (clicked) {
             const now = performance.now();
             if (pointer.lastClickedId === clicked.id && now - pointer.lastClickTime < 360) {
@@ -4059,7 +4221,7 @@
         }
       }
     }
-    pointer.down = false; pointer.dragging = false; pointer.panning = false;
+    pointer.down = false; pointer.dragging = false; pointer.panning = false; pointer.shiftPan = false;
   });
 
   canvas.addEventListener('wheel', e => {
@@ -4099,6 +4261,7 @@
     if (state && state.gameOver && e.code === 'KeyR') { startNewGame(); return; }
     if (!gameStarted || !state || state.gameOver || doctrinePaused) return;
     if (e.code === 'Escape') { setToolMode('select'); renderSidebarCards(); }
+    else if (e.code === 'KeyM') { setToolMode(toolMode === 'pan' ? 'select' : 'pan'); }
     else if (e.code === 'KeyT') { setToolMode(toolMode === 'trench' ? 'select' : 'trench'); renderSidebarCards(); }
     else if (e.code === 'KeyQ') { setToolMode(toolMode === 'attack' ? 'select' : 'attack'); }
     else if (e.code === 'KeyC') cashoutVault();
@@ -4326,17 +4489,28 @@
     document.getElementById('briefing-modal').classList.remove('hidden');
   }
 
+  function switchSidebarTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.sidebar-tab').forEach(b => {
+      const on = b.dataset.tab === activeTab;
+      b.className = on
+        ? 'sidebar-tab py-2.5 border-b-2 border-amber-400 text-amber-300 bg-gradient-to-b from-red-900/60 to-red-950/60 font-black transition cursor-pointer'
+        : 'sidebar-tab py-2.5 border-b-2 border-transparent text-slate-300 hover:text-white hover:bg-white/5 font-bold transition cursor-pointer';
+    });
+    renderSidebarCards();
+  }
+
+  function openWeaponSidebar(tab = null) {
+    if (tab) switchSidebarTab(tab);
+    const sb = document.getElementById('command-sidebar');
+    sb.classList.remove('translate-x-full');
+    sb.classList.add('ring-2', 'ring-amber-400');
+    setTimeout(() => sb.classList.remove('ring-2', 'ring-amber-400'), 700);
+  }
+
   // UI Event Listeners
   document.querySelectorAll('.sidebar-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeTab = btn.dataset.tab;
-      document.querySelectorAll('.sidebar-tab').forEach(b => {
-        const on = b.dataset.tab === activeTab;
-        b.classList.toggle('border-red-600', on); b.classList.toggle('text-red-500', on);
-        b.classList.toggle('bg-[var(--background)]/50', on); b.classList.toggle('border-transparent', !on); b.classList.toggle('text-[var(--muted-foreground)]', !on);
-      });
-      renderSidebarCards();
-    });
+    btn.addEventListener('click', () => switchSidebarTab(btn.dataset.tab));
   });
 
   document.getElementById('btn-ai-watch').addEventListener('click', () => {
@@ -4367,6 +4541,7 @@
   document.getElementById('btn-cashout').addEventListener('click', () => { SFX.init(); cashoutVault(); });
   document.getElementById('btn-parry').addEventListener('click', () => { SFX.init(); triggerParry(); });
   document.getElementById('mode-select').addEventListener('click', () => setToolMode('select'));
+  document.getElementById('mode-pan').addEventListener('click', () => setToolMode(toolMode === 'pan' ? 'select' : 'pan'));
   document.getElementById('mode-attack').addEventListener('click', () => setToolMode('attack'));
   document.getElementById('mode-trench').addEventListener('click', () => setToolMode(toolMode === 'trench' ? 'select' : 'trench'));
   document.getElementById('btn-select-all').addEventListener('click', selectAllCombatUnits);
@@ -4394,6 +4569,49 @@
   document.getElementById('btn-mute').addEventListener('click', () => { SFX.muted = !SFX.muted; document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊'; });
   document.getElementById('btn-help').addEventListener('click', () => { paused = true; refreshSaveUI(); document.getElementById('briefing-modal').classList.remove('hidden'); });
   document.getElementById('btn-sidebar-toggle').addEventListener('click', () => { document.getElementById('command-sidebar').classList.toggle('translate-x-full'); });
+  document.getElementById('btn-sidebar-close').addEventListener('click', () => { document.getElementById('command-sidebar').classList.add('translate-x-full'); });
+
+  // On-screen Map Navigation D-Pad (works on touch & mouse!)
+  document.querySelectorAll('[data-pan]').forEach(btn => {
+    const dir = btn.dataset.pan;
+    const setDir = () => {
+      if (dir === 'up') { dpadPan.x = 0; dpadPan.y = -1; }
+      else if (dir === 'down') { dpadPan.x = 0; dpadPan.y = 1; }
+      else if (dir === 'left') { dpadPan.x = -1; dpadPan.y = 0; }
+      else if (dir === 'right') { dpadPan.x = 1; dpadPan.y = 0; }
+    };
+    const stopDir = () => { dpadPan.x = 0; dpadPan.y = 0; };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setDir(); });
+    btn.addEventListener('pointerup', stopDir);
+    btn.addEventListener('pointerleave', stopDir);
+    btn.addEventListener('pointercancel', stopDir);
+  });
+  document.getElementById('btn-dpad-home').addEventListener('click', e => { e.stopPropagation(); centerOnBase(); });
+
+  // Always-Visible Quick Weapon Manufacturing Dock
+  document.querySelectorAll('[data-qbuild]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SFX.init();
+      const target = btn.dataset.qbuild;
+      if (target === 'open_all') {
+        openWeaponSidebar('units');
+      } else if (target === 'factory' || target === 'tesla_coil') {
+        startPlaceBuilding(target);
+        document.getElementById('command-sidebar').classList.add('translate-x-full');
+        renderSidebarCards();
+      } else if (UNIT_DEFS[target]) {
+        const def = UNIT_DEFS[target];
+        if (!hasBuilding(state, 'red', def.req)) {
+          pushEva(`制造【${def.name}】需先建【${BUILDING_DEFS[def.req].name}】，已为您切换至建造模式！`, 'warn');
+          startPlaceBuilding(def.req);
+          document.getElementById('command-sidebar').classList.add('translate-x-full');
+          renderSidebarCards();
+        } else {
+          queueUnit(target);
+        }
+      }
+    });
+  });
 
   document.querySelectorAll('.diff-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -4415,7 +4633,7 @@
     document.getElementById('parry-banner').classList.add('hidden');
     updateDoctrineStrip();
     setToolMode('select'); centerOnBase(); renderSidebarCards();
-    showIntelToast('冬日战区已部署', '滚轮拉近可赏写实建筑与雪松；顶部随时可 💾 存盘 / 🚪 退出！');
+    showIntelToast('冬日战区已部署', '✋ 拖拽/方向键/WASD 移地图 · 底部红色「🏭 武器制造」一键造兵造坦克！');
   }
 
   document.getElementById('btn-start-game').addEventListener('click', () => {
@@ -4430,8 +4648,12 @@
   });
   document.getElementById('btn-restart').addEventListener('click', startNewGame);
 
+  const dpadPan = { x: 0, y: 0 };
   function clearStuckInputs() {
     for (const k of Object.keys(keys)) keys[k] = false;
+    dpadPan.x = 0; dpadPan.y = 0;
+    activePointers.clear();
+    pinchState = null;
     pointer.down = false;
     pointer.dragging = false;
     pointer.panning = false;
@@ -4492,11 +4714,15 @@
     requestAnimationFrame(loop);
     const rawDt = Math.max(0, Math.min(0.05, (ts - lastTs) / 1000));
     lastTs = ts;
-    const panSpd = (560 / cam.zoom) * rawDt;
+    const panSpd = (580 / cam.zoom) * rawDt;
     if (keys['KeyW'] || keys['ArrowUp'])    cam.y -= panSpd / ISO_Y;
     if (keys['KeyS'] || keys['ArrowDown'])  cam.y += panSpd / ISO_Y;
     if (keys['KeyA'] || keys['ArrowLeft'])  cam.x -= panSpd;
     if (keys['KeyD'] || keys['ArrowRight']) cam.x += panSpd;
+    if (dpadPan.x !== 0 || dpadPan.y !== 0) {
+      cam.x += dpadPan.x * panSpd;
+      cam.y += dpadPan.y * (panSpd / ISO_Y);
+    }
     clampCamera();
 
     if (state) {
